@@ -41,7 +41,9 @@ jobs:
           cache-suffix: ${{ matrix.python-version }}
           version: ${{ env.UV_VERSION }}
       - name: Test
-        run: uv run --python ${{ matrix.python-version }} test.py
+        env:
+          PYTHONUTF8: '1' # on windows, under python 3.11-3.14, duty output emits a ✓, which is unrenderable in cp1252, breaking the test run
+        run: uv run --python ${{ matrix.python-version }} duty --capture=none ci
 
   package:
 
