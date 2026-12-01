@@ -1,19 +1,23 @@
+### Output changes
+
+- Generate conformant UIDs using the UUID-derived "2.25." form ([#189](https://github.com/blairconrad/dicognito/issues/189)) (previously "2." plus a whole lot of digits)  
+  The same seed now produces different UIDs than in earlier versions.
+- Anonymize AdmissionID and ServiceEpisodeID ([#192](https://github.com/blairconrad/dicognito/issues/192))
+- Anonymize ReferringPhysicianAddress and remove ReferringPhysicianTelephoneNumbers ([#192](https://github.com/blairconrad/dicognito/issues/192))
+- Anonymize InstitutionAddress when there is no InstitutionName ([#192](https://github.com/blairconrad/dicognito/issues/192))
+
 ### Changed
 
-- Anonymized UIs are now conformant DICOM UIDs using the UUID-derived "2.25." form ([#189](https://github.com/blairconrad/dicognito/issues/189)) (previously "2." plus a whole lot of digits)  
-  The same seed now produces different UIDs than in earlier versions.
+- Use [Intended Effort Versioning (EffVer)](https://jacobtomlinson.dev/effver/), Macro.Meso.Micro, so a release's number shows the effort needed to upgrade. While below 1.0, the middle number also takes meso changes. Releases before 0.20.0 were not numbered this way. See the [versioning and output stability policy](https://github.com/blairconrad/dicognito/blob/main/README.md#versioning-and-output-stability) and [ADR 2](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0002-intended-effort-versioning.md). ([#212](https://github.com/blairconrad/dicognito/issues/212))
 - Drop support for Python 3.10 ([#185](https://github.com/blairconrad/dicognito/issues/185))
 
 ### New
 
 - Support Python 3.15 ([#187](https://github.com/blairconrad/dicognito/issues/187))
-- Anonymize AdmissionID and ServiceEpisodeID ([#192](https://github.com/blairconrad/dicognito/issues/192))
-- Anonymize ReferringPhysicianAddress and remove ReferringPhysicianTelephoneNumbers ([#192](https://github.com/blairconrad/dicognito/issues/192))
 
 ### Fixed
 
-- Anonymize InstitutionAddress when there is no InstitutionName ([#192](https://github.com/blairconrad/dicognito/issues/192))
-- UTC offset suffix breaks shifting partial DT values ([#211](https://github.com/blairconrad/dicognito/issues/211))
+- Fails to shift date/time values with a UTC offset suffix ([#211](https://github.com/blairconrad/dicognito/issues/211))
 
 ### With special thanks for contributions to this release from:
 
