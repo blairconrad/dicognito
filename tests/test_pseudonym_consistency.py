@@ -74,3 +74,37 @@ def test_same_patient_id_and_issuer_gives_same_patient():
     new_patient_id, new_issuer = patients.pop()
     assert new_patient_id != "123"
     assert new_issuer != "HOSP_A"
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="a patient's given name depends on PatientSex (ADR-0003)",
+)
+def test_same_patient_name_gets_one_pseudonym_regardless_of_patient_sex():
+    anonymizer = Anonymizer(seed="pseudonym consistency")
+    pseudonyms = set()
+    for patient_sex in ["F", "M", None]:
+        dataset = make_dataset(PatientName="DOE^JANE")
+        if patient_sex is not None:
+            dataset.PatientSex = patient_sex
+
+        anonymizer.anonymize(dataset)
+
+        pseudonyms.add(str(dataset.PatientName))
+
+    assert len(pseudonyms) == 1
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="only a trailing caret is normalized, not case or spaces")
+def test_name_variants_get_one_pseudonym():
+    anonymizer = Anonymizer(seed="pseudonym consistency")
+    pseudonyms = set()
+    for variant in ["DOE^JOHN", "doe^john", "DOE^JOHN "]:
+        dataset = make_dataset(PatientName=variant)
+
+        anonymizer.anonymize(dataset)
+
+        pseudonyms.add(str(dataset.PatientName))
+
+    assert len(pseudonyms) == 1

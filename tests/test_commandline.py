@@ -12,6 +12,7 @@ import dicognito.__main__
 from .data_for_tests import load_dcm
 
 data_dir = ""
+USAGE_ERROR_EXIT_CODE = 2
 
 
 def setup_module():
@@ -364,6 +365,25 @@ def test_bad_keep_element_tag_name_outputs_good_error(capsys):
         "Must be a well-known DICOM element name or a string in the form "
         "'stuv,wxyz' where each character is a hexadecimal digit.\n"
     )
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="--what-if ignores the other options")
+def test_what_if_lists_kept_elements(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        dicognito.__main__.main(["--what-if", "--keep", "PatientName"])
+
+    assert exit_info.value.code == 0
+    assert "Keep PatientName values" in capsys.readouterr().out
+
+
+@pytest.mark.xfail(
+    strict=True, raises=pytest.fail.Exception, reason="affixes that leave under 6 random characters are accepted"
+)
+def test_id_affixes_leaving_fewer_than_six_random_characters_are_a_usage_error():
+    with pytest.raises(SystemExit) as exit_info:
+        dicognito.__main__.main(["--id-prefix", "ABCDEFG", "--in-place", path_to("p*")])
+
+    assert exit_info.value.code == USAGE_ERROR_EXIT_CODE
 
 
 def get_test_name() -> str:
