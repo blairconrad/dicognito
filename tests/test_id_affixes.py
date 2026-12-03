@@ -4,6 +4,8 @@ from dicognito.anonymizer import Anonymizer
 
 from .data_for_tests import load_instance
 
+GENERATED_ID_LENGTH = 12
+
 all_id_elements = [
     "AccessionNumber",
     "OtherPatientIDs",
@@ -71,3 +73,27 @@ def test_id_prefix_and_suffix_are_both_added_to_id():
 
         assert actual.startswith("C3")
         assert actual.endswith("3C")
+
+
+@pytest.mark.xfail(
+    strict=True, raises=pytest.fail.Exception, reason="affixes that leave under 6 random characters are accepted"
+)
+@pytest.mark.parametrize(
+    ("id_prefix", "id_suffix"),
+    [
+        pytest.param("ABCDEFG", "", id="7-character prefix"),
+        pytest.param("", "ABCDEFG", id="7-character suffix"),
+        pytest.param("ABCD", "EFG", id="prefix and suffix totalling 7"),
+        pytest.param("ABCDEF", "GHIJKL", id="prefix and suffix totalling 12"),
+    ],
+)
+def test_affixes_leaving_fewer_than_six_random_characters_are_rejected(id_prefix, id_suffix):
+    with pytest.raises(ValueError, match="random"):
+        Anonymizer(id_prefix=id_prefix, id_suffix=id_suffix)
+
+
+def test_affixes_leaving_six_random_characters_are_accepted():
+    with load_instance() as dataset:
+        Anonymizer(id_prefix="ABC", id_suffix="DEF").anonymize(dataset)
+
+        assert len(dataset.PatientID) == GENERATED_ID_LENGTH

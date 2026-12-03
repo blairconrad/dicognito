@@ -69,3 +69,17 @@ def test_keeping_time_keeps_time():
     anonymizer.anonymize(dataset)
 
     assert dataset.StudyTime == "100000"
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="LongitudinalTemporalInformationModified is not set when dates are shifted",
+)
+def test_longitudinal_temporal_information_modified_is_set_when_dates_are_shifted():
+    dataset = make_dataset(StudyDate="20200102")
+
+    Anonymizer(seed="date shift").anonymize(dataset)
+
+    assert dataset.StudyDate != "20200102"
+    assert dataset.get("LongitudinalTemporalInformationModified") == "MODIFIED"
