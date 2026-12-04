@@ -195,6 +195,61 @@ def test_output_directory_gets_anonymized_dicom_file_without_preamble(implicit_v
     assert anon_dataset.PatientID != "MRN-1234"
 
 
+@pytest.mark.parametrize(("implicit_vr", "little_endian"), [(True, True), (False, True), (False, False)])
+def test_in_place_anonymizes_dicom_file_with_file_meta_but_no_preamble(implicit_vr, little_endian):
+    input_file_name = path_to(f"implicit_{implicit_vr}_little_{little_endian}.dcm")
+    write_dicom_without_preamble(input_file_name, implicit_vr=implicit_vr, little_endian=little_endian, file_meta=True)
+
+    run_dicognito("--in-place", input_file_name)
+
+    anon_dataset = pydicom.dcmread(input_file_name)
+    assert anon_dataset.PatientName != "JONES^BOB"
+    assert anon_dataset.file_meta.MediaStorageSOPInstanceUID == anon_dataset.SOPInstanceUID != "1.2.3.4"
+
+
+@pytest.mark.parametrize(("implicit_vr", "little_endian"), [(True, True), (False, True), (False, False)])
+def test_output_directory_gets_anonymized_dicom_file_with_file_meta_but_no_preamble(implicit_vr, little_endian):
+    input_file_name = path_to(f"implicit_{implicit_vr}_little_{little_endian}.dcm")
+    output_directory = path_to(f"implicit_{implicit_vr}_little_{little_endian}")
+    write_dicom_without_preamble(input_file_name, implicit_vr=implicit_vr, little_endian=little_endian, file_meta=True)
+
+    run_dicognito(input_file_name, "--output-dir", output_directory)
+
+    all_output_files = os.listdir(output_directory)
+    assert len(all_output_files) == 1
+    anon_dataset = pydicom.dcmread(os.path.join(output_directory, all_output_files[0]))
+    assert anon_dataset.PatientName != "JONES^BOB"
+    assert anon_dataset.file_meta.MediaStorageSOPInstanceUID == anon_dataset.SOPInstanceUID != "1.2.3.4"
+
+
+def test_in_place_keeps_preamble():
+    preamble = b"TIFF" + bytes(range(1, 125))
+    input_file_name = path_to("with_preamble.dcm")
+    write_dicom_with_preamble(input_file_name, preamble)
+
+    run_dicognito("--in-place", input_file_name)
+
+    assert pydicom.dcmread(input_file_name).PatientName != "JONES^BOB"
+    with open(input_file_name, "rb") as f:
+        assert f.read(132) == preamble + b"DICM"
+
+
+def test_output_directory_keeps_preamble():
+    preamble = b"TIFF" + bytes(range(1, 125))
+    input_file_name = path_to("with_preamble.dcm")
+    output_directory = path_to("output")
+    write_dicom_with_preamble(input_file_name, preamble)
+
+    run_dicognito(input_file_name, "--output-dir", output_directory)
+
+    all_output_files = os.listdir(output_directory)
+    assert len(all_output_files) == 1
+    output_file_name = os.path.join(output_directory, all_output_files[0])
+    assert pydicom.dcmread(output_file_name).PatientName != "JONES^BOB"
+    with open(output_file_name, "rb") as f:
+        assert f.read(132) == preamble + b"DICM"
+
+
 def test_file_of_zero_bytes_is_not_dicom(caplog):
     # read with force=True, zero bytes look like the (0000,0000) Command Group Length element
     input_file_name = path_to("zeros.bin")
@@ -460,12 +515,37 @@ def set_log_level(caplog: pytest.LogCaptureFixture, log_level: int) -> None:
     caplog.set_level(log_level)
 
 
-def write_dicom_without_preamble(file_name: str, *, implicit_vr: bool, little_endian: bool) -> None:
+def new_dataset() -> pydicom.dataset.Dataset:
     dataset = pydicom.dataset.Dataset()
     dataset.PatientName = "JONES^BOB"
     dataset.PatientID = "MRN-1234"
     dataset.SOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
     dataset.SOPInstanceUID = "1.2.3.4"
+    return dataset
+
+
+def write_dicom_without_preamble(
+    file_name: str, *, implicit_vr: bool, little_endian: bool, file_meta: bool = False
+) -> None:
+    dataset = new_dataset()
+    if file_meta:
+        dataset.file_meta = pydicom.dataset.FileMetaDataset()
+        dataset.file_meta.TransferSyntaxUID = {
+            (True, True): pydicom.uid.ImplicitVRLittleEndian,
+            (False, True): pydicom.uid.ExplicitVRLittleEndian,
+            (False, False): pydicom.uid.ExplicitVRBigEndian,
+        }[(implicit_vr, little_endian)]
+        dataset.file_meta.MediaStorageSOPClassUID = dataset.SOPClassUID
+        dataset.file_meta.MediaStorageSOPInstanceUID = dataset.SOPInstanceUID
     os.makedirs(os.path.dirname(file_name), exist_ok=True)
-    # with no file meta, pydicom writes the dataset without the preamble and "DICM" prefix
+    # without enforce_file_format, pydicom writes no preamble and "DICM" prefix, only the file meta (if any) and dataset
     dataset.save_as(file_name, implicit_vr=implicit_vr, little_endian=little_endian)
+
+
+def write_dicom_with_preamble(file_name: str, preamble: bytes) -> None:
+    dataset = new_dataset()
+    dataset.preamble = preamble
+    dataset.file_meta = pydicom.dataset.FileMetaDataset()
+    dataset.file_meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
+    os.makedirs(os.path.dirname(file_name), exist_ok=True)
+    dataset.save_as(file_name, implicit_vr=False, little_endian=True, enforce_file_format=True)
