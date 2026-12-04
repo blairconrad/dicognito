@@ -55,16 +55,11 @@ def _get_datasets_from_sources(sources: Iterable[str]) -> Iterable[pydicom.datas
 
 
 def _read_dataset(filename: str) -> pydicom.dataset.FileDataset | None:
-    try:
-        return pydicom.dcmread(filename, force=False)
-    except pydicom.errors.InvalidDicomError:
-        pass
-
     # Some files have no preamble and "DICM" prefix but are still DICOM and may hold patient data.
-    # Any file can be read with force=True, so only treat it as DICOM if it holds a known data element.
-    # Look at the tags only, as decoding the values of a non-DICOM file can raise.
+    # Any file can be read with force=True, so without a preamble only treat it as DICOM if it holds a known
+    # data element. Look at the tags only, as decoding the values of a non-DICOM file can raise.
     dataset = pydicom.dcmread(filename, force=True)
-    if any(map(_is_known_data_element, dataset.keys())):
+    if dataset.preamble is not None or any(map(_is_known_data_element, dataset.keys())):
         return dataset
     return None
 
