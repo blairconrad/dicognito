@@ -4,6 +4,8 @@ Status: Accepted (decided 2026-11-23)
 
 Date: 2026-11-27
 
+Amended 2026-12-05: a change to a default that removes or keeps a whole category of attributes is macro.
+
 ## Context
 
 dicognito has three contracts with its users:
@@ -31,8 +33,8 @@ Use EffVer, with a written output-stability policy. The first release under it i
 For a given input, seed and set of options, and a pydicom version within the supported range:
 
 - **Micro** releases do not change output, except for input that previously failed to anonymize. They may add support for newer Python or pydicom versions.
-- **Meso** releases may modify attributes that were previously passed through, change the values generated for attributes that are not used to link objects, and drop support for old Python or pydicom versions. They do not change identifiers, UIDs, patient names or dates.
-- **Macro** releases may change any output, including the values that link objects across runs. The whole-day date shift of ADR-0001 is an example.
+- **Meso** releases may modify attributes that were previously passed through, change the values generated for attributes that are not used to link objects, and drop support for old Python or pydicom versions. They do not change identifiers, UIDs, patient names or dates, and they do not change a default that removes or keeps a whole category of attributes (for example private attributes or overlays), because users who rely on the category have to change how they run dicognito.
+- **Macro** releases may change any output, including the values that link objects across runs, and may change a default that removes or keeps a whole category of attributes. The whole-day date shift of ADR-0001 and removing private attributes by default are examples.
 
 The policy protects the user who builds test data incrementally: linking values change only in macro releases. When in doubt, bump higher; EffVer allows over-bumping, and the cost is only that users are more careful than necessary. Macro output changes are batched, and the notes of the release before a planned macro release say what is coming. 0.20.0, the first release under this policy, could not be announced that way, so its own notes explain the change. Meso releases are not held back to collect changes. Each release's notes list every output change by attribute under an "Output changes" heading. A change that affects output is listed there and not under New, Changed or Fixed, except that a change to the Python API or the command line that also affects output appears under both.
 

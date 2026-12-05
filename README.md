@@ -69,8 +69,8 @@ Dicognito uses [Intended Effort Versioning](https://jacobtomlinson.dev/effver/) 
 For a given input, seed and set of options, and a pydicom version within the supported range:
 
 * **Micro** releases do not change output, except for input that previously failed to anonymize. They may add support for newer Python or pydicom versions.
-* **Meso** releases may modify attributes that were previously passed through, change the values generated for attributes that are not used to link objects, and drop support for old Python or pydicom versions. They do not change identifiers, UIDs, patient names or dates.
-* **Macro** releases may change any output, including the values that link objects across runs.
+* **Meso** releases may modify attributes that were previously passed through, change the values generated for attributes that are not used to link objects, and drop support for old Python or pydicom versions. They do not change identifiers, UIDs, patient names or dates, and they do not remove or keep a whole category of attributes by default.
+* **Macro** releases may change any output, including the values that link objects across runs, and may remove or keep a whole category of attributes by default (for example private attributes).
 
 Each release's notes list every output change by attribute, under an "Output changes" heading. Output that changes only because pydicom changes is outside this policy.
 
