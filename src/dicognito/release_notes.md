@@ -18,6 +18,7 @@
 ### Fixed
 
 - Fails to shift date/time values with a UTC offset suffix ([#211](https://github.com/blairconrad/dicognito/issues/211))
+- Silently skips DICOM files that have no preamble, leaving them unanonymized ([#217](https://github.com/blairconrad/dicognito/issues/217))
 
 ### With special thanks for contributions to this release from:
 

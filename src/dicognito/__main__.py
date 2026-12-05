@@ -9,6 +9,7 @@ import sys
 from typing import TYPE_CHECKING
 
 import pydicom
+from pydicom.datadict import keyword_for_tag
 
 from dicognito._config import parse_arguments
 from dicognito.anonymizer import Anonymizer
@@ -19,6 +20,8 @@ from dicognito.value_keeper import ValueKeeper
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
+
+    from pydicom.tag import BaseTag
 
 logger = logging.getLogger(__name__)
 
@@ -43,11 +46,28 @@ def _get_filenames_from_sources(sources: Iterable[str]) -> Iterable[str]:
 
 def _get_datasets_from_sources(sources: Iterable[str]) -> Iterable[pydicom.dataset.Dataset]:
     for filename in list(_get_filenames_from_sources(sources)):
-        try:
-            with pydicom.dcmread(filename, force=False) as dataset:
-                yield dataset
-        except pydicom.errors.InvalidDicomError:
+        dataset = _read_dataset(filename)
+        if dataset is None:
             logger.info("File %s appears not to be DICOM. Skipping.", filename)
+            continue
+        with dataset:
+            yield dataset
+
+
+def _read_dataset(filename: str) -> pydicom.dataset.FileDataset | None:
+    # Some files have no preamble and "DICM" prefix but are still DICOM and may hold patient data.
+    # Any file can be read with force=True, so without a preamble only treat it as DICOM if it holds a known
+    # data element. Look at the tags only, as decoding the values of a non-DICOM file can raise.
+    dataset = pydicom.dcmread(filename, force=True)
+    if dataset.preamble is not None or any(map(_is_known_data_element, dataset.keys())):
+        return dataset
+    return None
+
+
+def _is_known_data_element(tag: BaseTag) -> bool:
+    # Non-DICOM bytes parse to unknown tags, or to tags that never hold data: command elements (0000,xxxx),
+    # such as (0000,0000) from a run of zero bytes, item delimiters (FFFE,xxxx) and group lengths (gggg,0000).
+    return tag.group not in (0x0000, 0xFFFE) and tag.element != 0 and bool(keyword_for_tag(tag))
 
 
 def main(main_args: Sequence[str] | None = None) -> None:
