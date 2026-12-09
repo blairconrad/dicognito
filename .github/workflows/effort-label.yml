@@ -1,0 +1,38 @@
+name: Effort label
+
+env:
+  UV_VERSION: '0.13.0'
+  MIN_PYTHON_VERSION: '3.11'
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+
+  effort-label:
+
+    name: Effort label (applied by a maintainer)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the latest release tag may be far back in history
+      - name: Install uv
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Check the effort label against the release notes heading
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          tag=$(git describe --tags --abbrev=0)
+          labels=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name] | join(",")')
+          uv run --python ${{ env.MIN_PYTHON_VERSION }} --script tools/effver.py check \
+            --tag "$tag" --labels "$labels" --release-notes src/dicognito/release_notes.md

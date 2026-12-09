@@ -1,7 +1,25 @@
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Sequence
+
+DEV_HEADING = re.compile(r"## (?P<version>\d+\.\d+\.\d+)\.dev\d+\n")
+
+
+def default_version(release_notes: str) -> str:
+    match = DEV_HEADING.match(release_notes)
+    if not match:
+        message = "The release notes have no '## x.y.z.devN' heading to take the version from; give the new version."
+        raise Exception(message)
+    return match.group("version")
+
+
+def with_release_heading(release_notes: str, new_version: str) -> str:
+    match = DEV_HEADING.match(release_notes)
+    if match:
+        return f"## {new_version}\n{release_notes[match.end() :]}"
+    return f"## {new_version}\n\n{release_notes}"
 
 
 def main(args: Sequence[str]) -> None:
@@ -9,28 +27,29 @@ def main(args: Sequence[str]) -> None:
     base_branch_index = 1
     max_args_count = 2
 
-    if not (new_version_index < len(args) <= max_args_count):
-        message = f"Usage: {sys.argv[0]} new-version [base-branch]"
+    if len(args) > max_args_count:
+        message = f"Usage: {sys.argv[0]} [new-version [base-branch]]"
         raise Exception(message)
 
-    new_version = args[new_version_index]
     base_branch = args[base_branch_index] if len(args) == max_args_count else "main"
-
-    print(f"Releasing {new_version} from {base_branch}")
 
     tools_dir = os.path.split(__file__)[0]
     os.chdir(os.path.split(tools_dir)[0])
 
     release_notes_filename = "src/dicognito/release_notes.md"
-    branch_name = f"prepare-release/{new_version}"
 
     git("switch", base_branch)
     git("pull", "--ff-only", "origin", base_branch)
-    git("switch", "--create", branch_name)
 
     with open(release_notes_filename, newline="\n") as release_notes_file:
         release_notes = release_notes_file.read()
-        release_notes = f"## {new_version}\n\n{release_notes}"
+
+    new_version = args[new_version_index] if args else default_version(release_notes)
+    print(f"Releasing {new_version} from {base_branch}")
+
+    branch_name = f"prepare-release/{new_version}"
+    git("switch", "--create", branch_name)
+    release_notes = with_release_heading(release_notes, new_version)
 
     with open(release_notes_filename, "w", newline="\n") as release_notes_file:
         release_notes_file.write(release_notes)

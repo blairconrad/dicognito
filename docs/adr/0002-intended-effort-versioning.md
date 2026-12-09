@@ -6,6 +6,8 @@ Date: 2026-11-27
 
 Amended 2026-12-05: a change to a default that removes or keeps a whole category of attributes is macro.
 
+Amended 2026-12-08: pull requests are labelled `effver:micro`, `effver:meso` and `effver:macro`, and between releases the release notes carry a development version heading.
+
 ## Context
 
 dicognito has three contracts with its users:
@@ -41,8 +43,9 @@ The policy protects the user who builds test data incrementally: linking values 
 ## Consequences
 
 - Users who need identical output pin to micro releases (`dicognito~=X.Y.Z`). Users who want newer privacy coverage but linked output across runs pin to meso and micro releases within one macro number. Dependabot and Renovate read the middle number as a SemVer minor release, so users in the first group must not let them merge meso updates automatically. The README says this.
-- A bump is a judgement. A table of change types and their bumps is kept with the policy and extended in the pull request that first needs a new row, and each pull request is labelled `micro`, `meso` or `macro` so the release number can be read off the merged pull requests.
+- A bump is a judgement. A table of change types and their bumps is kept with the policy and extended in the pull request that first needs a new row, and a maintainer labels each pull request `effver:micro`, `effver:meso` or `effver:macro` so the release number can be read off the merged pull requests.
 - Output that changes only because pydicom changes is outside the contract, which is limited to the supported pydicom range. Such a change found by CI gets a release-note entry and, where possible, a release that restores the old output.
 - A release that turns out to change linking values under a micro number is corrected by a new micro release that reverts the change, with the change re-released as a meso or macro version. The mis-numbered release is yanked from PyPI if it could damage data.
 - A 1.0.0 release marks the start of the stability promise. If it changes the public API it is a macro release, but it should change no output relative to the last 0.x release.
+- Between releases, the top heading of the release notes, from which the package takes its version, is a development version such as `## 0.20.0.dev0`, so an install from source is never mistaken for a release. A check on each pull request requires its label to be matched by a development heading at least as high as the label implies after the latest tag.
 - The README gains a "Versioning and output stability" section, and the release notes gain an "Output changes" heading. A preview flag for upcoming macro changes, as Black has, is not needed while macro changes are rare and batched, and can be revisited after 1.0.
