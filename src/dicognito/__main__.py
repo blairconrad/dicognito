@@ -88,7 +88,9 @@ def main(main_args: Sequence[str] | None = None) -> None:
             "Neither --output-directory/-o nor --in-place/-i were specified. This will be an error in the future.",
         )
 
-    anonymizer = Anonymizer(id_prefix=args.id_prefix, id_suffix=args.id_suffix, seed=args.seed)
+    anonymizer = Anonymizer(
+        id_prefix=args.id_prefix, id_suffix=args.id_suffix, seed=args.seed, keep_private=args.keep_private
+    )
     if args.keep_elements:
         try:
             for keep_element in args.keep_elements:

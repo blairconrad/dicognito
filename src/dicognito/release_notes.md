@@ -1,5 +1,8 @@
 ### Output changes
 
+- Remove private attributes, including private creator elements, by default, because they may hold identifying data ([#233](https://github.com/blairconrad/dicognito/pull/233)).  
+  Add `--keep-private` (API: `Anonymizer(keep_private=True)`) to keep them all, unchanged.  
+  Kept private attributes are no longer anonymized: private PN, DA, UI and MITRA Global Patient ID values in explicit-VR files stay as they are.
 - Generate conformant UIDs using the UUID-derived "2.25." form ([#189](https://github.com/blairconrad/dicognito/issues/189)) (previously "2." plus a whole lot of digits)  
   The same seed now produces different UIDs than in earlier versions.
 - Anonymize AdmissionID and ServiceEpisodeID ([#192](https://github.com/blairconrad/dicognito/issues/192))

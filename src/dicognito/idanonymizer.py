@@ -41,7 +41,11 @@ class IDAnonymizer(ElementAnonymizer):
         total_affixes_length = len(self.id_prefix) + len(self.id_suffix)
         self._indices_for_randomizer = [len(self._alphabet)] * (12 - total_affixes_length)
 
-    def __call__(self, dataset: pydicom.dataset.Dataset, data_element: pydicom.DataElement) -> bool:
+    def __call__(
+        self,
+        dataset: pydicom.dataset.Dataset,  # noqa: ARG002
+        data_element: pydicom.DataElement,
+    ) -> bool:
         """
         Replace ID elements with something that obscures the patient's identity.
 
@@ -67,9 +71,6 @@ class IDAnonymizer(ElementAnonymizer):
             self._replace_id(data_element)
             return True
 
-        if self._anonymize_mitra_global_patient_id(dataset, data_element):
-            return True
-
         if data_element.tag == self.issuer_tag and data_element.value:
             data_element.value = "DICOGNITO"
             return True
@@ -82,33 +83,6 @@ class IDAnonymizer(ElementAnonymizer):
             for keyword in map(pydicom.datadict.keyword_for_tag, self.id_tags)
         )
         yield 'Replace IssuerOfPatientID with "DICOGNITO"'
-        yield 'Replace private "MITRA LINKED ATTRIBUTES 1.0" element "Global Patient ID" with anonymized values'
-
-    def _anonymize_mitra_global_patient_id(
-        self,
-        dataset: pydicom.dataset.Dataset,
-        data_element: pydicom.DataElement,
-    ) -> bool:
-        mitra_linked_attributes_group = 0x0031
-        mitra_global_patient_id_element = 0x0020
-        if (
-            data_element.tag.group == mitra_linked_attributes_group
-            and data_element.tag.element & 0x00FF == mitra_global_patient_id_element
-        ):
-            private_tag_group = data_element.tag.element >> 8
-            element = dataset.get((mitra_linked_attributes_group, private_tag_group), None)
-            if element and element.value == "MITRA LINKED ATTRIBUTES 1.0":
-                # For pydicom 2.2.0 and above (at least to 2.2.2) the Mitra global patient ID tag
-                # can be misidentified as VR IS, instead of its proper LO. This causes
-                # the anonymize action to fail because most values can't be converted.
-                data_element.VR = "LO"
-                # Some DICOM objects have the Mitra Global Patient ID as a binary value
-                # which will break the anonymization. Assume it's ASCII and convert to a string.
-                if isinstance(data_element.value, bytes):
-                    data_element.value = data_element.value.decode("ascii")
-                self._replace_id(data_element)
-                return True
-        return False
 
     def _replace_id(self, data_element: pydicom.DataElement) -> None:
         if isinstance(data_element.value, pydicom.multival.MultiValue):
