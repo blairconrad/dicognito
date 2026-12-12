@@ -100,7 +100,10 @@ class UIAnonymizer(ElementAnonymizer):
 
     def describe_actions(self) -> Iterator[str]:
         """Describe the actions this anonymizer performs."""
-        yield "Replace all UI elements with anonymized values"
+        yield (
+            "Replace all UI elements with anonymized values, except values assigned by DICOM and"
+            " SOP class, transfer syntax and implementation class attributes"
+        )
 
     def _replace_ui(self, tag: BaseTag, ui: str) -> str:
         # For a UID, is_private only means that it's not under the DICOM root, "1.2.840.10008.".
