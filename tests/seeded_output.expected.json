@@ -21,7 +21,7 @@
 {"path": "(0008,0032)", "keyword": "AcquisitionTime", "vr": "TM", "action": "kept", "value": []},
 {"path": "(0008,0050)", "keyword": "AccessionNumber", "vr": "SH", "action": "changed", "value": ["G62U59PRFS0Q"]},
 {"path": "(0008,0060)", "keyword": "Modality", "vr": "CS", "action": "kept", "value": ["MR"]},
-{"path": "(0008,0062)", "keyword": "SOPClassesInStudy", "vr": "UI", "action": "changed", "value": ["2.25.293036473178073041322500234335712326489", "2.25.246533606293884536072699884294950711646", "2.25.244322544332140641083975793963100934274"]},
+{"path": "(0008,0062)", "keyword": "SOPClassesInStudy", "vr": "UI", "action": "kept", "value": ["1.2.840.10008.5.1.4.1.1.4", "1.2.3.4.5.6.7", "1.2.3.4.5.6.8"]},
 {"path": "(0008,0070)", "keyword": "Manufacturer", "vr": "LO", "action": "kept", "value": ["TOSHIBA_MEC"]},
 {"path": "(0008,0080)", "keyword": "InstitutionName", "vr": "LO", "action": "changed", "value": ["PHOENIX'S FOREST AVENUE CLINIC"]},
 {"path": "(0008,0081)", "keyword": "InstitutionAddress", "vr": "ST", "action": "changed", "value": ["939 FOREST AVENUE, PHOENIX, CHINA"]},

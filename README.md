@@ -128,7 +128,7 @@ Using the default settings, dicognito will
 * Replace all DT elements with anonymized values that precede the originals
 * Replace all PN elements with anonymized values
 * Replace all TM elements with anonymized values that precede the originals (only if replacing matching DA element)
-* Replace all UI elements with anonymized values
+* Replace all UI elements with anonymized values, except values assigned by DICOM and SOP class, transfer syntax and implementation class attributes
 * Replace private "MITRA LINKED ATTRIBUTES 1.0" element "Global Patient ID" with anonymized values
 * Set PatientIdentityRemoved to "YES" if BurnedInAnnotation is "NO"
 ----

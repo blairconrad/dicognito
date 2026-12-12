@@ -180,7 +180,7 @@
 {"tag": "(0018,1008)", "keyword": "GantryID", "vr": "LO", "profile": "X", "populated": {"action": "kept", "value": ["SAMPLE LO"]}, "empty": {"action": "kept", "value": []}},
 {"tag": "(0018,1009)", "keyword": "UniqueDeviceIdentifier", "vr": "UT", "profile": "X", "populated": {"action": "kept", "value": ["sample text"]}, "empty": {"action": "kept", "value": []}},
 {"tag": "(0018,100A)", "keyword": "UDISequence", "vr": "SQ", "profile": "X", "populated": {"action": "kept", "items": 1, "nested": [{"path": "[0]/(0008,0100)", "action": "kept", "value": ["X"]}]}, "empty": {"action": "kept", "items": 0}},
-{"tag": "(0018,100B)", "keyword": "ManufacturerDeviceClassUID", "vr": "UI", "profile": "U", "populated": {"action": "kept", "value": ["1.2.3.4.5"]}, "empty": {"action": "kept", "value": []}},
+{"tag": "(0018,100B)", "keyword": "ManufacturerDeviceClassUID", "vr": "UI", "profile": "U", "populated": {"action": "changed", "value": ["2.25.315928629498196029716156003355568957704"]}, "empty": {"action": "kept", "value": []}},
 {"tag": "(0018,1012)", "keyword": "DateOfSecondaryCapture", "vr": "DA", "profile": "X", "populated": {"action": "changed", "value": ["20180711"]}, "empty": {"action": "kept", "value": []}},
 {"tag": "(0018,1014)", "keyword": "TimeOfSecondaryCapture", "vr": "TM", "profile": "X", "populated": {"action": "kept", "value": ["123456"]}, "empty": {"action": "kept", "value": []}},
 {"tag": "(0018,1030)", "keyword": "ProtocolName", "vr": "LO", "profile": "X/D", "populated": {"action": "kept", "value": ["SAMPLE LO"]}, "empty": {"action": "kept", "value": []}},

@@ -5,6 +5,9 @@
 - Anonymize AdmissionID and ServiceEpisodeID ([#192](https://github.com/blairconrad/dicognito/issues/192))
 - Anonymize ReferringPhysicianAddress and remove ReferringPhysicianTelephoneNumbers ([#192](https://github.com/blairconrad/dicognito/issues/192))
 - Anonymize InstitutionAddress when there is no InstitutionName ([#192](https://github.com/blairconrad/dicognito/issues/192))
+- Keep UIDs assigned by DICOM (those that start with "1.2.840.10008.") in every standard attribute, for example in CodingSchemeUID, MappingResourceUID and FrameOfReferenceUID ([#221](https://github.com/blairconrad/dicognito/issues/221))
+- Keep vendor-defined UIDs in every attribute that holds SOP classes or transfer syntaxes, for example SOPClassesInStudy, AvailableTransferSyntaxUID and, in a DICOMDIR, ReferencedSOPClassUIDInFile and ReferencedTransferSyntaxUIDInFile ([#221](https://github.com/blairconrad/dicognito/issues/221))
+- Replace ManufacturerDeviceClassUID ([#221](https://github.com/blairconrad/dicognito/issues/221))
 
 ### Changed
 
