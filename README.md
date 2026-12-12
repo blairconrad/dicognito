@@ -98,6 +98,7 @@ Using the default settings, dicognito will
 * Remove ReferencedPatientPhotoSequence
 * Remove ReferringPhysicianTelephoneNumbers
 * Remove ResponsibleOrganization
+* Remove private attributes
 * Replace AccessionNumber with anonymized values
 * Replace AdmissionID with anonymized values
 * Replace CountryOfResidence with anonymized values
@@ -129,7 +130,6 @@ Using the default settings, dicognito will
 * Replace all PN elements with anonymized values
 * Replace all TM elements with anonymized values that precede the originals (only if replacing matching DA element)
 * Replace all UI elements with anonymized values
-* Replace private "MITRA LINKED ATTRIBUTES 1.0" element "Global Patient ID" with anonymized values
 * Set PatientIdentityRemoved to "YES" if BurnedInAnnotation is "NO"
 ----
 Logo: Remixed from [Radiology](https://thenounproject.com/search/?q=x-ray&i=1777366)
