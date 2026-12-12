@@ -467,6 +467,25 @@ def test_keeps_elements_specified_by_tag():
     assert dataset.SOPInstanceUID == "1.3.6.1.4.1.5962.20040827145012.5458.1.1.1.1"
 
 
+def test_removes_private_attributes_by_default():
+    write_dicom_with_private_attributes(path_to("input", "with_private.dcm"))
+
+    run_dicognito(path_to("input"), "--output-dir", path_to("new_dir"))
+
+    dataset = read_only_output_file(get_test_name())
+    assert [element.tag for element in dataset if element.tag.is_private] == []
+
+
+def test_keep_private_keeps_private_attributes():
+    write_dicom_with_private_attributes(path_to("input", "with_private.dcm"))
+
+    run_dicognito(path_to("input"), "--keep-private", "--output-dir", path_to("new_dir"))
+
+    dataset = read_only_output_file(get_test_name())
+    assert dataset[0x0031, 0x0010].value == "ACME PRIVATE"
+    assert dataset[0x0031, 0x1001].value == "PRIVATE^PERSON"
+
+
 def test_bad_keep_element_tag_name_outputs_good_error(capsys):
     with pytest.raises(SystemExit):
         run_dicognito(path_to("anything"), "--keep", "BADTAG", "--output-dir", path_to("new_dir"))
@@ -536,6 +555,20 @@ def new_dataset() -> pydicom.dataset.Dataset:
     dataset.SOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
     dataset.SOPInstanceUID = "1.2.3.4"
     return dataset
+
+
+def write_dicom_with_private_attributes(file_name: str) -> None:
+    dataset = new_dataset()
+    dataset.file_meta = pydicom.dataset.FileMetaDataset()
+    dataset.file_meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
+    dataset.private_block(0x0031, "ACME PRIVATE", create=True).add_new(0x01, "PN", "PRIVATE^PERSON")
+    os.makedirs(os.path.dirname(file_name), exist_ok=True)
+    dataset.save_as(file_name, implicit_vr=False, little_endian=True, enforce_file_format=True)
+
+
+def read_only_output_file(test_name: str) -> pydicom.dataset.Dataset:
+    (output_file_name,) = os.listdir(os.path.join(data_dir, test_name, "new_dir"))
+    return read_file(test_name, "new_dir", output_file_name)
 
 
 def write_dicom_without_preamble(

@@ -11,6 +11,7 @@ from dicognito.equipmentanonymizer import EquipmentAnonymizer
 from dicognito.fixedvalueanonymizer import FixedValueAnonymizer
 from dicognito.idanonymizer import IDAnonymizer
 from dicognito.pnanonymizer import PNAnonymizer
+from dicognito.private_attributes import PrivateAttributeHandler
 from dicognito.randomizer import Randomizer
 from dicognito.uianonymizer import UIAnonymizer
 from dicognito.unwantedelements import UnwantedElementsStripper
@@ -50,7 +51,14 @@ class Anonymizer:
 
     """
 
-    def __init__(self, id_prefix: str = "", id_suffix: str = "", seed: str | None = None) -> None:
+    def __init__(
+        self,
+        id_prefix: str = "",
+        id_suffix: str = "",
+        seed: str | None = None,
+        *,
+        keep_private: bool = False,
+    ) -> None:
         """
         Create a new Anonymizer.
 
@@ -65,6 +73,9 @@ class Anonymizer:
         seed : Optional[str]
             Seeds the data randomizer, which will produce consistent results when
             invoked with the same seed.
+        keep_private : bool
+            If True, keep every private attribute, including private creator
+            elements, exactly as it is. By default, private attributes are removed.
 
         """
         minimum_offset_hours = 62 * 24
@@ -78,6 +89,7 @@ class Anonymizer:
         address_anonymizer = AddressAnonymizer(randomizer)
 
         self._element_handlers: MutableSequence[ElementAnonymizer] = [
+            PrivateAttributeHandler(keep=keep_private),
             UnwantedElementsStripper(
                 "BranchOfService",
                 "Occupation",
