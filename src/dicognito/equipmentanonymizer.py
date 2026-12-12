@@ -49,7 +49,7 @@ class EquipmentAnonymizer(ElementAnonymizer):
 
         Returns
         -------
-        True if the element was anonymized, or False if not.
+        True if this anonymizer handled the element, or False to leave it for another anonymizer.
 
         """
         element_anonymizer = self._element_anonymizers.get(data_element.tag, None)
