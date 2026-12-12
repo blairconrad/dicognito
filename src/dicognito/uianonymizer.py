@@ -80,19 +80,19 @@ class UIAnonymizer(ElementAnonymizer):
 
         Returns
         -------
-        True if the element was anonymized, or False if not.
+        True if this anonymizer handled the element, or False to leave it for another anonymizer.
 
         """
-        if data_element.VR != "UI" or not data_element.value or data_element.tag in KEPT_TAGS:
+        if data_element.VR != "UI":
             return False
+
+        if not data_element.value or data_element.tag in KEPT_TAGS:
+            return True
 
         if isinstance(data_element.value, pydicom.multival.MultiValue):
             new_value: str | list[str] = [self._replace_ui(v) for v in data_element.value]
         else:
             new_value = self._replace_ui(data_element.value)
-
-        if new_value == data_element.value:
-            return False
 
         data_element.value = new_value
         return True
