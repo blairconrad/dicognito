@@ -47,7 +47,8 @@ class ValueKeeper(ElementAnonymizer):
 
         Returns
         -------
-        True if the element was preserved, or False if not.
+        True if this anonymizer handled the element by keeping it, or False to leave it
+        for another anonymizer.
 
         """
         return (data_element.tag == self._tag and True) or False

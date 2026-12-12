@@ -44,7 +44,8 @@ class DateTimeAnonymizer(ElementAnonymizer):
 
         Returns
         -------
-        True if an element (or two) was anonymized, or False if not.
+        True if this anonymizer handled the element (and possibly a related one),
+        or False to leave it for another anonymizer.
 
         """
         if data_element.VR not in ("DA", "DT"):

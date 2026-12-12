@@ -55,7 +55,7 @@ class AddressAnonymizer(ElementAnonymizer):
 
         Returns
         -------
-        True if the element was anonymized, or False if not.
+        True if this anonymizer handled the element, or False to leave it for another anonymizer.
 
         """
         value_factory = self._value_factories.get(data_element.tag, None)

@@ -46,16 +46,18 @@ class UIAnonymizer(ElementAnonymizer):
 
         Returns
         -------
-        True if the element was anonymized, or False if not.
+        True if this anonymizer handled the element, or False to leave it for another anonymizer.
 
         """
+        if data_element.VR != "UI":
+            return False
+
         if (
-            data_element.VR != "UI"
-            or not data_element.value
+            not data_element.value
             or pydicom.datadict.keyword_for_tag(data_element.tag).endswith("ClassUID")
             or data_element.tag == pydicom.datadict.tag_for_keyword("TransferSyntaxUID")
         ):
-            return False
+            return True
 
         if isinstance(data_element.value, pydicom.multival.MultiValue):
             data_element.value = [self._new_ui(v) for v in data_element.value]
