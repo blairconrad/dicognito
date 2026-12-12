@@ -1,4 +1,5 @@
 import shutil
+import warnings
 from pathlib import Path
 
 import pydicom.data
@@ -106,14 +107,36 @@ def test_each_value_of_multi_valued_uid_is_judged_on_its_own():
     assert dataset.FailedSOPInstanceUIDList == ["1.2.840.10008.5.1.4.1.1.2", dataset.SOPInstanceUID]
 
 
-def test_uid_in_private_attribute_is_replaced_even_if_assigned_by_dicom():
+@pytest.mark.parametrize(
+    ("keyword", "uid"),
+    [
+        ("ImplementationClassUID", "1.3.12.2.1107.5.2"),
+        ("TransferSyntaxUID", "1.2.840.113619.5.2"),
+    ],
+)
+def test_vendor_defined_uid_in_file_meta_is_kept(keyword: str, uid: str) -> None:
     dataset = make_dataset()
-    block = dataset.private_block(0x0099, "UID RULES", create=True)
-    block.add_new(0x01, "UI", "1.2.840.10008.5.1.4.1.1.2")
+    setattr(dataset.file_meta, keyword, uid)
 
     Anonymizer(seed="uid rules").anonymize(dataset)
 
-    assert block[0x01].value != "1.2.840.10008.5.1.4.1.1.2"
+    assert dataset.file_meta[keyword].value == uid
+
+
+def test_malformed_uid_under_dicom_root_is_replaced():
+    dataset = make_dataset(FrameOfReferenceUID="1.2.840.10008.x y")
+
+    Anonymizer(seed="uid rules").anonymize(dataset)
+
+    assert dataset.FrameOfReferenceUID != "1.2.840.10008.x y"
+
+
+def test_malformed_uid_does_not_warn():
+    dataset = make_dataset(FrameOfReferenceUID="1.2.840.10008.x y")
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        Anonymizer(seed="uid rules").anonymize(dataset)
 
 
 def test_dicomdir_records_still_match_their_instances(tmp_path: Path) -> None:

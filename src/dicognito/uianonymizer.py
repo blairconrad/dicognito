@@ -5,7 +5,7 @@ from collections.abc import Iterator
 
 import pydicom
 import pydicom.dataelem
-from pydicom.tag import BaseTag, Tag
+from pydicom.tag import Tag
 from pydicom.uid import UID
 
 from dicognito.element_anonymizer import ElementAnonymizer
@@ -51,9 +51,8 @@ class UIAnonymizer(ElementAnonymizer):
     """
     UI anonymizer.
 
-    Any non-empty UI will be replaced unless it is assigned by DICOM (starts with "1.2.840.10008.")
+    Any non-empty UI will be replaced unless it is a valid UID assigned by DICOM (starts with "1.2.840.10008.")
     or its attribute names a SOP class, a transfer syntax or an implementation.
-    UIs in private attributes are always replaced.
     """
 
     def __init__(self, randomizer: Randomizer) -> None:
@@ -88,9 +87,9 @@ class UIAnonymizer(ElementAnonymizer):
             return False
 
         if isinstance(data_element.value, pydicom.multival.MultiValue):
-            new_value: str | list[str] = [self._replace_ui(data_element.tag, v) for v in data_element.value]
+            new_value: str | list[str] = [self._replace_ui(v) for v in data_element.value]
         else:
-            new_value = self._replace_ui(data_element.tag, data_element.value)
+            new_value = self._replace_ui(data_element.value)
 
         if new_value == data_element.value:
             return False
@@ -105,9 +104,10 @@ class UIAnonymizer(ElementAnonymizer):
             " SOP class, transfer syntax and implementation class attributes"
         )
 
-    def _replace_ui(self, tag: BaseTag, ui: str) -> str:
+    def _replace_ui(self, ui: UID) -> str:
         # For a UID, is_private only means that it's not under the DICOM root, "1.2.840.10008.".
-        if not tag.is_private and not UID(ui).is_private:
+        # A malformed value wasn't issued by DICOM, even if it starts with the root, so it's replaced.
+        if ui.is_valid and not ui.is_private:
             return ui
         return self._new_ui(ui)
 
