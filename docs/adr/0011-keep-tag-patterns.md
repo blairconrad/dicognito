@@ -52,6 +52,11 @@ Option 3. A `--keep` value is a keyword, or a tag pattern. Parentheses around a 
 - **The parser returns a structured pattern** (a group pattern, an optional creator, an element pattern), not just a predicate, so later features can reuse it.
 - **`ValueKeeper`** (ADR-0009) accepts the same strings, so the API and the command line agree.
 
+**Phasing.** The notation ships in two steps, so that 1.0 takes on only the part that is settled.
+
+- **1.0:** exact tags and the `x` wildcard (#240), and `--keep-private-creator NAME` as its own option (#239). The default is planned to remove overlays and curves with `--keep` as the way to keep them, and `--keep 60xx,3000` is what keeps every overlay bitmap.
+- **1.x:** the creator form `{...}`, the automatic keeping of its creator element, and the definition of `--keep-private-creator NAME` as `--keep "xxxx,{NAME}xx"`. Until then the flag has its own implementation, with the same rules.
+
 **Not decided here.** Declaring the VR of a private attribute in an implicit-VR file, as a way to process it under `--allow-private`, is not part of this ADR. The notation could carry it, for example as a suffix `=PN`, because the pattern is parsed from the end. It is left to a later decision for these reasons:
 
 - Knowing a VR is not safety. The riskiest private content is free text or opaque data (`LO`, `LT`, `OB`), which a VR does not protect. The Siemens CSA header is an example.
