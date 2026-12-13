@@ -162,6 +162,13 @@ def parse_arguments(main_args: Sequence[str]) -> argparse.Namespace:
              May be specified more than once to retain multiple elements' values.""",
     )
     parser.add_argument(
+        "--keep-private",
+        action="store_true",
+        help="Keep every private attribute, including private creator elements, exactly as it is. "
+        "By default private attributes are removed, because they may hold identifying data. "
+        "Kept private attributes are not anonymized, so you are responsible for what they contain.",
+    )
+    parser.add_argument(
         "--quiet",
         "-q",
         action="store_true",
