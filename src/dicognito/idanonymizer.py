@@ -60,7 +60,7 @@ class IDAnonymizer(ElementAnonymizer):
 
         Returns
         -------
-        True if the element was anonymized, or False if not.
+        True if this anonymizer handled the element, or False to leave it for another anonymizer.
 
         """
         if data_element.tag in self.id_tags:
@@ -70,8 +70,9 @@ class IDAnonymizer(ElementAnonymizer):
         if self._anonymize_mitra_global_patient_id(dataset, data_element):
             return True
 
-        if data_element.tag == self.issuer_tag and data_element.value:
-            data_element.value = "DICOGNITO"
+        if data_element.tag == self.issuer_tag:
+            if data_element.value:
+                data_element.value = "DICOGNITO"
             return True
         return False
 
