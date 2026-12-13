@@ -832,14 +832,14 @@ def test_keeping_date_also_keeps_time():
         assert dataset.StudyTime == "185059"
 
 
-def test_keeping_institutionname_also_keeps_institutionaddress():
+def test_keeping_institutionname_does_not_keep_institutionaddress():
     with load_test_instance() as dataset:
         anonymizer = Anonymizer()
         anonymizer.add_element_handler(ValueKeeper("InstitutionName"))
         anonymizer.anonymize(dataset)
 
         assert dataset.InstitutionName == "INSTITUTIONNAME"
-        assert dataset.InstitutionAddress == "INSTITUTIONADDRESS"
+        assert dataset.InstitutionAddress != "INSTITUTIONADDRESS"
 
 
 def ensure_element_is(dataset: pydicom.dataset.Dataset, element_name: str, value: str | None) -> None:

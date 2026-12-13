@@ -6,21 +6,26 @@ import pydicom
 
 from dicognito.addressanonymizer import AddressAnonymizer
 from dicognito.element_anonymizer import ElementAnonymizer
+from dicognito.randomizer import Randomizer
 
 
 class EquipmentAnonymizer(ElementAnonymizer):
     """Equipment anonymizer."""
 
-    def __init__(self, address_anonymizer: AddressAnonymizer) -> None:
+    def __init__(self, randomizer: Randomizer, address_anonymizer: AddressAnonymizer) -> None:
         """
         Create a new EquipmentAnonymizer.
 
         Parameters
         ----------
+        randomizer : dicognito.randomizer.Randomizer
+            Provides repeatable pseudo-random numbers for institution names.
+
         address_anonymizer : dicognito.addressanonymizer.AddressAnonymizer
             Provides anonymized address components.
 
         """
+        self.randomizer = randomizer
         self.address_anonymizer = address_anonymizer
 
         self._element_anonymizers = {
@@ -42,43 +47,48 @@ class EquipmentAnonymizer(ElementAnonymizer):
             The current element. Will be anonymized if it has a value
             and if its keyword is one of InstitutionName,
             InstitutionAddress, or InstitutionalDepartmentName.
-            Additionally, if its keyword is InstitutionName,
-            then InstitutionAddress will also be anonymized.
-            InstitutionAddress is anonymized on its own only if
-            there is no InstitutionName.
+            Each is anonymized independently of the others.
 
         Returns
         -------
-        True if this anonymizer handled the element, or False to leave it for another anonymizer.
+        True if the element is one of those handled, whether or not it had a value to replace,
+        or False if not.
 
         """
         element_anonymizer = self._element_anonymizers.get(data_element.tag, None)
         if not element_anonymizer:
             return False
 
-        element_anonymizer(dataset, data_element)
+        if data_element.value:
+            element_anonymizer(dataset, data_element)
         return True
 
     def describe_actions(self) -> Iterator[str]:
         """Describe the actions this anonymizer performs."""
         yield "Replace InstitutionName with anonymized values"
-        yield "Replace InstitutionAddress with anonymized values (unless keeping matching InstitutionName element)"
+        yield "Replace InstitutionAddress with anonymized values"
         yield 'Replace InstitutionalDepartmentName with "RADIOLOGY"'
 
-    def _anonymize_institution_name(self, dataset: pydicom.dataset.Dataset, data_element: pydicom.DataElement) -> None:
-        region = self.address_anonymizer.get_region(data_element.value)
-        street = self.address_anonymizer.get_street_address(data_element.value).split(" ", 1)[1]
-        dataset.InstitutionAddress = self.address_anonymizer.get_full_address(data_element.value)
-        data_element.value = region + "'S " + street + " CLINIC"
+    def _anonymize_institution_name(
+        self,
+        dataset: pydicom.dataset.Dataset,  # noqa: ARG002
+        data_element: pydicom.DataElement,
+    ) -> None:
+        (adjective_index, feature_index, type_index) = self.randomizer.get_ints_from_ranges(
+            data_element.value,
+            len(self._adjectives),
+            len(self._features),
+            len(self._types),
+        )
+        data_element.value = (
+            f"{self._adjectives[adjective_index]} {self._features[feature_index]} {self._types[type_index]}"
+        )
 
     def _anonymize_institution_address(
         self,
-        dataset: pydicom.dataset.Dataset,
+        dataset: pydicom.dataset.Dataset,  # noqa: ARG002
         data_element: pydicom.DataElement,
     ) -> None:
-        # with an InstitutionName, the address is set by _anonymize_institution_name
-        if "InstitutionName" in dataset or not data_element.value:
-            return
         data_element.value = self.address_anonymizer.get_full_address(data_element.value)
 
     def _anonymize_department_name(
@@ -87,3 +97,300 @@ class EquipmentAnonymizer(ElementAnonymizer):
         data_element: pydicom.DataElement,
     ) -> None:
         data_element.value = "RADIOLOGY"
+
+    _adjectives = (
+        # Colours
+        "AMBER",
+        "AZURE",
+        "BLACK",
+        "BLUE",
+        "BRONZE",
+        "COPPER",
+        "CORAL",
+        "CRIMSON",
+        "EBONY",
+        "EMERALD",
+        "GOLDEN",
+        "GREEN",
+        "GREY",
+        "INDIGO",
+        "IVORY",
+        "JADE",
+        "RED",
+        "RUBY",
+        "RUSSET",
+        "SAPPHIRE",
+        "SCARLET",
+        "SILVER",
+        "VIOLET",
+        "WHITE",
+        # Weather and atmosphere
+        "BLUSTERY",
+        "BREEZY",
+        "CLOUDY",
+        "DRIZZLY",
+        "FOGGY",
+        "FROSTY",
+        "HAZY",
+        "ICY",
+        "MISTY",
+        "RAINY",
+        "SNOWY",
+        "STORMY",
+        "SUNLIT",
+        "SUNNY",
+        "THUNDERING",
+        "WINDY",
+        # Directions and elevations
+        "CENTRAL",
+        "EAST",
+        "EASTERN",
+        "FAR",
+        "HIGH",
+        "INNER",
+        "LOW",
+        "LOWER",
+        "MIDDLE",
+        "MIDLAND",
+        "NORTH",
+        "NORTHEAST",
+        "NORTHERN",
+        "NORTHWEST",
+        "OUTER",
+        "SOUTH",
+        "SOUTHEAST",
+        "SOUTHERN",
+        "SOUTHWEST",
+        "UPPER",
+        "WEST",
+        "WESTERN",
+        # Landscape qualities
+        "BARREN",
+        "BOUNTIFUL",
+        "CLEAR",
+        "DEEP",
+        "DENSE",
+        "DRY",
+        "FERTILE",
+        "FLAT",
+        "FLOWING",
+        "FORESTED",
+        "GRASSY",
+        "LUSH",
+        "OPEN",
+        "ROCKY",
+        "ROLLING",
+        "RUGGED",
+        "SANDY",
+        "SHADED",
+        "SHADY",
+        "STEEP",
+        "STILL",
+        "STONY",
+        "VERDANT",
+        "WILD",
+        "WOODED",
+        # Age, size, and character
+        "ANCIENT",
+        "BIG",
+        "BRAVE",
+        "FAIR",
+        "FARAWAY",
+        "FIRST",
+        "FORGOTTEN",
+        "GRAND",
+        "GREAT",
+        "HIDDEN",
+        "LAST",
+        "LITTLE",
+        "LONESOME",
+        "LOST",
+        "MERRY",
+        "NEW",
+        "OLD",
+        "PEACEFUL",
+        "QUIET",
+        "ROYAL",
+        "SECRET",
+        "SILENT",
+        "SMALL",
+        "TALL",
+        "TINY",
+        "WANDERING",
+        # Light and celestial
+        "BRIGHT",
+        "DAWN",
+        "DUSKY",
+        "EVENING",
+        "GLOWING",
+        "MOONLIT",
+        "MORNING",
+        "SHINING",
+        "STARLIT",
+        "STARRY",
+        "SUNRISE",
+        "SUNSET",
+        "TWILIGHT",
+        # Regional and climatic
+        "ALPINE",
+        "ARCTIC",
+        "BOREAL",
+        "COASTAL",
+        "EQUATORIAL",
+        "HIGHLAND",
+        "MARITIME",
+        "MONSOON",
+        "PACIFIC",
+        "POLAR",
+        "SUBALPINE",
+        "SUBTROPICAL",
+        "TROPICAL",
+    )
+
+    _features = (
+        "ARROYO",
+        "ATOLL",
+        "BASIN",
+        "BAY",
+        "BEACH",
+        "BEND",
+        "BLUFF",
+        "BOG",
+        "BROOK",
+        "BUTTE",
+        "CANYON",
+        "CAPE",
+        "CEDAR",
+        "CLIFF",
+        "COAST",
+        "COPSE",
+        "COVE",
+        "CRAG",
+        "CREEK",
+        "CREST",
+        "DALE",
+        "DELTA",
+        "DELL",
+        "DOWNS",
+        "DUNE",
+        "ESKER",
+        "ESTUARY",
+        "FALLS",
+        "FELL",
+        "FEN",
+        "FIELD",
+        "FIRTH",
+        "FLATS",
+        "FOOTHILLS",
+        "FORD",
+        "FOREST",
+        "FJORD",
+        "GLACIER",
+        "GLADE",
+        "GLEN",
+        "GORGE",
+        "GROVE",
+        "GULCH",
+        "GULLY",
+        "HARBOUR",
+        "HEATH",
+        "HEIGHTS",
+        "HIGHLANDS",
+        "HILL",
+        "HILLS",
+        "HOLLOW",
+        "INLET",
+        "ISLAND",
+        "ISLE",
+        "KNOLL",
+        "LAGOON",
+        "LAKE",
+        "LEDGE",
+        "LOCH",
+        "MARSH",
+        "MEADOW",
+        "MESA",
+        "MOOR",
+        "MOUNT",
+        "MOUNTAIN",
+        "OAK",
+        "OASIS",
+        "ORCHARD",
+        "PALM",
+        "PASS",
+        "PEAK",
+        "PINE",
+        "PLAIN",
+        "PLAINS",
+        "PLATEAU",
+        "POINT",
+        "POND",
+        "PRAIRIE",
+        "QUARRY",
+        "RANGE",
+        "RAPIDS",
+        "RAVINE",
+        "REEF",
+        "RIDGE",
+        "RILL",
+        "RIVER",
+        "SAVANNA",
+        "SHOAL",
+        "SHORE",
+        "SHORES",
+        "SLOUGH",
+        "SOUND",
+        "SPRING",
+        "SPRINGS",
+        "STEPPE",
+        "SUMMIT",
+        "TARN",
+        "THICKET",
+        "TOR",
+        "TUNDRA",
+        "UPLAND",
+        "VALE",
+        "VALLEY",
+        "VLEI",
+        "WADI",
+        "WOODLAND",
+    )
+
+    _types = (
+        "CARE CENTRE",
+        "CARE GROUP",
+        "CARE NETWORK",
+        "CLINIC",
+        "COMMUNITY HOSPITAL",
+        "DIAGNOSTIC CENTRE",
+        "DIAGNOSTIC IMAGING",
+        "GENERAL HOSPITAL",
+        "HEALTH AUTHORITY",
+        "HEALTH CENTRE",
+        "HEALTH GROUP",
+        "HEALTH NETWORK",
+        "HEALTH REGION",
+        "HEALTH SCIENCES CENTRE",
+        "HEALTH SERVICES",
+        "HEALTH SYSTEM",
+        "HEALTH UNIT",
+        "HEALTHCARE GROUP",
+        "HEALTHCARE NETWORK",
+        "HEALTHCARE SERVICES",
+        "HOSPITAL",
+        "IMAGING ASSOCIATES",
+        "IMAGING CENTRE",
+        "IMAGING GROUP",
+        "IMAGING SERVICES",
+        "MEDICAL ASSOCIATES",
+        "MEDICAL CENTRE",
+        "MEDICAL GROUP",
+        "MEDICAL IMAGING",
+        "MEDICAL SERVICES",
+        "MEMORIAL HOSPITAL",
+        "RADIOLOGY ASSOCIATES",
+        "RADIOLOGY GROUP",
+        "RADIOLOGY SERVICES",
+        "REGIONAL HOSPITAL",
+        "UNIVERSITY HOSPITAL",
+    )

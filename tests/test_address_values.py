@@ -14,7 +14,6 @@ def make_dataset(**elements: object) -> Dataset:
     return dataset
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="InstitutionName adds an InstitutionAddress")
 def test_institution_name_alone_does_not_add_institution_address():
     dataset = make_dataset(InstitutionName="GENERAL HOSPITAL")
 
