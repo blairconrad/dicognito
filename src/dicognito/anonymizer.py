@@ -127,7 +127,7 @@ class Anonymizer:
                 "StudyID",
             ),
             address_anonymizer,
-            EquipmentAnonymizer(address_anonymizer),
+            EquipmentAnonymizer(randomizer, address_anonymizer),
             FixedValueAnonymizer("RequestingService", ""),
             FixedValueAnonymizer("CurrentPatientLocation", ""),
             DateTimeAnonymizer(date_offset_hours),

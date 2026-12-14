@@ -11,6 +11,10 @@
 - Keep UIDs assigned by DICOM (those that start with "1.2.840.10008.") in every standard attribute, for example in CodingSchemeUID, MappingResourceUID and FrameOfReferenceUID ([#221](https://github.com/blairconrad/dicognito/issues/221))
 - Keep vendor-defined UIDs in every attribute that holds SOP classes or transfer syntaxes, for example SOPClassesInStudy, AvailableTransferSyntaxUID and, in a DICOMDIR, ReferencedSOPClassUIDInFile and ReferencedTransferSyntaxUIDInFile ([#221](https://github.com/blairconrad/dicognito/issues/221))
 - Replace ManufacturerDeviceClassUID ([#221](https://github.com/blairconrad/dicognito/issues/221))
+- Anonymize InstitutionAddress ([#192](https://github.com/blairconrad/dicognito/issues/192))  
+  It is replaced whether or not InstitutionName is present, and is no longer derived from InstitutionName, so keeping InstitutionName no longer keeps InstitutionAddress.
+- Replace InstitutionName with a made-up name such as "EMERALD MOOR CLINIC" (previously a city and street, which could contradict the address) and no longer add an InstitutionAddress to a dataset that had none
+- Leave empty InstitutionName and InstitutionalDepartmentName values empty ([#194](https://github.com/blairconrad/dicognito/issues/194))
 
 ### Changed
 

@@ -90,8 +90,6 @@ KnownDefect = tuple[str, type[Exception]]
 # Marking the type keeps a test from passing as an xfail for some unrelated reason.
 POPULATED_BY_ID = ("empty IDs are replaced with a generated ID", AssertionError)
 RAISED_BY_ID = ("an ID with a None or empty-bytes value raises", TypeError)
-POPULATED_BY_INSTITUTION = ("#194 empty institution values are replaced with generated ones", AssertionError)
-RAISED_BY_INSTITUTION_NAME = ("an InstitutionName with a None or empty-bytes value raises", TypeError)
 RAISED_BY_PERSON_NAME_COMPONENT = ("an empty component of a multi-valued PN raises", TypeError)
 RAISED_BY_DATE_COMPONENT = ("an empty component of a multi-valued DA or DT raises", ValueError)
 POPULATED_BY_UID_COMPONENT = ("an empty component of a multi-valued UI is replaced with a UID", AssertionError)
@@ -100,10 +98,6 @@ POPULATED_BY_UID_COMPONENT = ("an empty component of a multi-valued UI is replac
 def known_defect_for_scalar(keyword: str, empty_name: str) -> KnownDefect | None:
     if keyword in ID_KEYWORDS:
         return POPULATED_BY_ID if empty_name == "empty string" else RAISED_BY_ID
-    if keyword == "InstitutionName":
-        return POPULATED_BY_INSTITUTION if empty_name == "empty string" else RAISED_BY_INSTITUTION_NAME
-    if keyword == "InstitutionalDepartmentName":
-        return POPULATED_BY_INSTITUTION
     return None
 
 
