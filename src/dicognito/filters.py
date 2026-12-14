@@ -8,6 +8,7 @@ import operator
 import os
 from typing import TYPE_CHECKING
 
+from dicognito.exceptions import FilterError
 from dicognito.pipeline import Filter
 
 if TYPE_CHECKING:
@@ -125,6 +126,7 @@ class SaveToSOPInstanceUID(Filter):
     def __init__(self, output_directory: str):
         """Create a new SaveToSOPInstanceUID."""
         self.output_directory = output_directory
+        self.source_filenames: dict[str, str] = {}
 
     def before_any(self) -> None:
         """Ensure output directory exists."""
@@ -132,6 +134,23 @@ class SaveToSOPInstanceUID(Filter):
             os.makedirs(self.output_directory)
 
     def after_each(self, dataset: pydicom.dataset.Dataset) -> None:
-        """Save anonymized instance to file named by new SOP Instance UID."""
+        """
+        Save anonymized instance to file named by new SOP Instance UID.
+
+        Raises
+        ------
+        FilterError
+            If an earlier instance in this run was already saved under the same name,
+            which happens when two instances share a SOP Instance UID.
+
+        """
         output_filename = os.path.join(self.output_directory, dataset.SOPInstanceUID + ".dcm")
+        first_filename = self.source_filenames.get(output_filename)
+        if first_filename is not None:
+            msg = (
+                f"Cannot save {dataset.filename} to {output_filename}: {first_filename} was already saved there "
+                "because the two files have the same SOP Instance UID."
+            )
+            raise FilterError(msg)
         dataset.save_as(output_filename, enforce_file_format=bool(dataset.file_meta))
+        self.source_filenames[output_filename] = dataset.filename
