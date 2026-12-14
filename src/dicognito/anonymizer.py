@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
+
+import pydicom
 
 from dicognito.addressanonymizer import AddressAnonymizer
 from dicognito.dataset_updater import DatasetUpdater, DeidentificationMethodUpdater, PatientIdentityRemovedUpdater
@@ -19,9 +22,9 @@ from dicognito.unwantedelements import UnwantedElementsStripper
 if TYPE_CHECKING:
     from collections.abc import Iterator, MutableSequence, Sequence
 
-    import pydicom
-
     from dicognito.element_anonymizer import ElementAnonymizer
+
+logger = logging.getLogger(__name__)
 
 
 class Anonymizer:
@@ -151,6 +154,12 @@ class Anonymizer:
             A DICOM dataset to anonymize.
 
         """
+        if _was_anonymized_by_dicognito(dataset):
+            filename = getattr(dataset, "filename", None)
+            logger.warning(
+                "%s was already anonymized by dicognito. Anonymizing it again.",
+                filename if isinstance(filename, str) else "Dataset",
+            )
         dataset.file_meta.walk(self._anonymize_element)
         dataset.walk(self._anonymize_element)
         for updater in self._dataset_updaters:
@@ -185,3 +194,10 @@ class Anonymizer:
         for handler in self._element_handlers:
             if handler(dataset, data_element):
                 return
+
+
+def _was_anonymized_by_dicognito(dataset: pydicom.dataset.Dataset) -> bool:
+    # DeidentificationMethodUpdater adds "DICOGNITO" to every dataset it anonymizes.
+    method = dataset.get("DeidentificationMethod")
+    values = method if isinstance(method, pydicom.multival.MultiValue) else [method]
+    return "DICOGNITO" in values
