@@ -36,6 +36,7 @@
 - [Vamsi](https://github.com/vamsibvv) &#x1F947;
 - [Pradeep Peddineni](https://github.com/pradeeppeddineni) &#x1F947;
 - [Chen-Yang Su](https://github.com/chenyangsu) &#x1F947;
+- [KainanP](https://github.com/KainanP) &#x1F947;
 
 ## 0.19.1
 
