@@ -13,7 +13,7 @@ from pydicom.datadict import keyword_for_tag
 
 from dicognito._config import parse_arguments
 from dicognito.anonymizer import Anonymizer
-from dicognito.exceptions import TagError
+from dicognito.exceptions import FilterError, TagError
 from dicognito.filters import BurnedInAnnotationGuard, SaveInPlace, SaveToSOPInstanceUID, Summarize
 from dicognito.pipeline import Pipeline
 from dicognito.value_keeper import ValueKeeper
@@ -106,17 +106,22 @@ def main(main_args: Sequence[str] | None = None) -> None:
     pipeline.add((args.output_directory and SaveToSOPInstanceUID(args.output_directory)) or SaveInPlace())
 
     pipeline.before_any()
+    _anonymize_datasets(args.sources, anonymizer, pipeline)
+    pipeline.after_all()
 
-    for dataset in _get_datasets_from_sources(args.sources):
+
+def _anonymize_datasets(sources: Iterable[str], anonymizer: Anonymizer, pipeline: Pipeline) -> None:
+    for dataset in _get_datasets_from_sources(sources):
         try:
             pipeline.before_each(dataset)
             anonymizer.anonymize(dataset)
             pipeline.after_each(dataset)
+        except FilterError as e:
+            logger.error("%s Aborting.", e)  # noqa: TRY400 - the message says it all, no stack trace needed
+            sys.exit(1)
         except Exception:
             logger.exception("Error occurred while converting %s. Aborting.", dataset.filename)
             sys.exit(1)
-
-    pipeline.after_all()
 
 
 if __name__ == "__main__":

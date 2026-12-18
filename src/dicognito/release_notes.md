@@ -29,12 +29,14 @@
 
 - Fails to shift date/time values with a UTC offset suffix ([#211](https://github.com/blairconrad/dicognito/issues/211))
 - Silently skips DICOM files that have no preamble, leaving them unanonymized ([#217](https://github.com/blairconrad/dicognito/issues/217))
+- `--output-directory` silently overwrites an output file when two objects have the same SOP Instance UID; the second object now fails instead ([#225](https://github.com/blairconrad/dicognito/issues/225))
 
 ### With special thanks for contributions to this release from:
 
 - [Vamsi](https://github.com/vamsibvv) &#x1F947;
 - [Pradeep Peddineni](https://github.com/pradeeppeddineni) &#x1F947;
 - [Chen-Yang Su](https://github.com/chenyangsu) &#x1F947;
+- [KainanP](https://github.com/KainanP) &#x1F947;
 
 ## 0.19.1
 

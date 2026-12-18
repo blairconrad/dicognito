@@ -379,6 +379,27 @@ def test_retains_existing_files_in_output_directory():
     assert "p01_s01_s01_i01.dcm" in all_output_files
 
 
+def test_second_object_with_same_sop_instance_uid_fails_instead_of_overwriting(caplog):
+    first_file_name = path_to("a", "first.dcm")
+    second_file_name = path_to("b", "second.dcm")
+    write_dicom_with_modality(first_file_name, "CT")
+    write_dicom_with_modality(second_file_name, "MR")
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_dicognito(first_file_name, second_file_name, "--output-dir", path_to("new_dir"))
+
+    assert exit_info.value.code != 0
+    output_dataset = read_only_output_file(get_test_name())
+    assert output_dataset.Modality == "CT"
+    output_file_name = os.path.join(path_to("new_dir"), output_dataset.SOPInstanceUID + ".dcm")
+    log_record = next(log for log in caplog.records if log.levelname == "ERROR")
+    assert log_record.getMessage() == (
+        f"Cannot save {second_file_name} to {output_file_name}: {first_file_name} was already saved there "
+        "because the two files have the same SOP Instance UID. Aborting."
+    )
+    assert log_record.exc_info is None
+
+
 def test_writes_deflated_file_correctly():
     run_dicognito(path_to("CT_small_deflated.dcm"), "--output-dir", path_to("new_dir"))
 
@@ -562,6 +583,15 @@ def write_dicom_with_private_attributes(file_name: str) -> None:
     dataset.file_meta = pydicom.dataset.FileMetaDataset()
     dataset.file_meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
     dataset.private_block(0x0031, "ACME PRIVATE", create=True).add_new(0x01, "PN", "PRIVATE^PERSON")
+    os.makedirs(os.path.dirname(file_name), exist_ok=True)
+    dataset.save_as(file_name, implicit_vr=False, little_endian=True, enforce_file_format=True)
+
+
+def write_dicom_with_modality(file_name: str, modality: str) -> None:
+    dataset = new_dataset()
+    dataset.Modality = modality
+    dataset.file_meta = pydicom.dataset.FileMetaDataset()
+    dataset.file_meta.TransferSyntaxUID = pydicom.uid.ExplicitVRLittleEndian
     os.makedirs(os.path.dirname(file_name), exist_ok=True)
     dataset.save_as(file_name, implicit_vr=False, little_endian=True, enforce_file_format=True)
 
