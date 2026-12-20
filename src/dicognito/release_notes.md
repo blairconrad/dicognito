@@ -1,3 +1,5 @@
+## 1.0.0.dev0
+
 ### Output changes
 
 - Remove private attributes, including private creator elements, by default, because they may hold identifying data ([#233](https://github.com/blairconrad/dicognito/pull/233)).  
@@ -18,7 +20,7 @@
 
 ### Changed
 
-- Use [Intended Effort Versioning (EffVer)](https://jacobtomlinson.dev/effver/), Macro.Meso.Micro, so a release's number shows the effort needed to upgrade. While below 1.0, the middle number also takes meso changes. Releases before 0.20.0 were not numbered this way. See the [versioning and output stability policy](https://github.com/blairconrad/dicognito/blob/main/README.md#versioning-and-output-stability) and [ADR 2](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0002-intended-effort-versioning.md). ([#212](https://github.com/blairconrad/dicognito/issues/212))
+- Use [Intended Effort Versioning (EffVer)](https://jacobtomlinson.dev/effver/), Macro.Meso.Micro, so a release's number shows the effort needed to upgrade. 1.0.0 is the first release numbered this way. See the [versioning and output stability policy](https://github.com/blairconrad/dicognito/blob/main/README.md#versioning-and-output-stability) and [ADR 2](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0002-intended-effort-versioning.md). ([#212](https://github.com/blairconrad/dicognito/issues/212))
 - Drop support for Python 3.10 ([#185](https://github.com/blairconrad/dicognito/issues/185))
 
 ### New

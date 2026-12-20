@@ -64,23 +64,51 @@ or override builtin behavior.
 
 ## Versioning and output stability
 
-Dicognito uses [Intended Effort Versioning](https://jacobtomlinson.dev/effver/) (Macro.Meso.Micro), so a release's number reflects the effort an existing user can expect to spend adopting it. While dicognito is below 1.0, versions read as `0.Macro.Micro`: a change that would be meso also bumps the middle number, so only micro releases are safe to take without reading the notes. Releases before 0.20.0 were not numbered this way. The reasoning is recorded in [ADR 2](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0002-intended-effort-versioning.md).
+Dicognito uses [Intended Effort Versioning](https://jacobtomlinson.dev/effver/) (Macro.Meso.Micro), so a release's number reflects the effort an existing user can expect to spend adopting it.
+1.0.0 is the first release numbered this way; earlier releases were not.
+The reasoning is recorded in [ADR 2](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0002-intended-effort-versioning.md).
 
 For a given input, seed and set of options, and a pydicom version within the supported range:
 
-* **Micro** releases do not change output, except for input that previously failed to anonymize. They may add support for newer Python or pydicom versions.
-* **Meso** releases may modify attributes that were previously passed through, change the values generated for attributes that are not used to link objects, and drop support for old Python or pydicom versions. They do not change identifiers, UIDs, patient names or dates, and they do not remove or keep a whole category of attributes by default.
-* **Macro** releases may change any output, including the values that link objects across runs, and may remove or keep a whole category of attributes by default (for example private attributes).
+* **Micro** releases do not change output, except for input that previously failed to anonymize. They may add support for newer Python or pydicom versions. They may add options or public names that change nothing unless used.
+* **Meso** releases may modify attributes that were previously passed through, change the values generated for attributes that are not used to link objects, and drop support for old Python or pydicom versions. They do not change identifiers, UIDs, patient names or dates, and they do not remove or keep a whole category of attributes by default. They may deprecate public names, options or option values.
+* **Macro** releases may change any output, including the values that link objects across runs, and may remove or keep a whole category of attributes by default (for example private attributes). They may remove or rename public names, options or option values, change command-line defaults, and reject options or combinations of options that used to be accepted.
 
 Each release's notes list every output change by attribute, under an "Output changes" heading. Output that changes only because pydicom changes is outside this policy.
 
-Which releases to accept depends on what you need:
+### Effort by kind of change
 
-| You need                                                           | Pin to (example)                                                                                                                           |
-|--------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| Identical output across runs (incremental test data, golden files) | `dicognito~=0.20.0`: micro releases only. Read "Output changes" before moving to a new meso release                                        |
-| Linked output across runs, but newer privacy coverage is welcome   | From 1.0, for example `dicognito>=1.4,<2`: meso and micro releases. Linking values change only in macro releases. Not available before 1.0 |
-| The best privacy coverage, output reproducibility not needed       | No version constraint, and `pip install --upgrade dicognito`                                                                               |
+Each pull request is labelled with the effort it implies, and a release takes the highest effort among its pull requests.
+The rows run from macro to micro: read from the top, and the first row that describes any part of a change gives its effort.
+A pull request that needs a kind of change not listed here adds a row.
+
+| Change                                                                                                        | Effort |
+|---------------------------------------------------------------------------------------------------------------|--------|
+| Different identifiers, UIDs, patient names or dates                                                           | macro  |
+| A changed default that removes or keeps a whole category of attributes                                        | macro  |
+| A public name, option or option value removed or renamed                                                      | macro  |
+| A command-line default changed, or a value or combination of options that used to be accepted is now rejected | macro  |
+| A status attribute that dicognito writes (such as `PatientIdentityRemoved`) is changed or no longer written   | macro  |
+| An attribute that used to pass through is now modified                                                        | meso   |
+| Different generated values for attributes that do not link objects                                            | meso   |
+| A public name, option or option value deprecated                                                              | meso   |
+| Support dropped for an old Python or pydicom                                                                  | meso   |
+| New warnings, or new failures for a user who asked dicognito to stop on a condition                           | meso   |
+| Different output only for input that previously failed to anonymize                                           | micro  |
+| A new option or public name that changes nothing unless it is used                                            | micro  |
+| Support added for a newer Python or pydicom                                                                   | micro  |
+| Anything else that changes no output, no public name and no option                                            | micro  |
+
+### Choosing what to accept
+
+Which releases to accept depends on the output you need.
+Any constraint that excludes the next macro release also keeps your scripts and code working: options and public names are removed or renamed only in macro releases.
+
+| You need                                                           | Pin to (example)                                                                                                                                              |
+|--------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Identical output across runs (incremental test data, golden files) | `dicognito~=1.0.0`: micro releases only. Read "Output changes" before moving to a new meso release                                                            |
+| Linked output across runs, but newer privacy coverage is welcome   | For example `dicognito>=1.4,<2`: meso and micro releases. Linking values change only in macro releases                                                        |
+| The best privacy coverage, output reproducibility not needed       | No version constraint, and `pip install --upgrade dicognito`. Read the release notes before adopting a macro release, which may also remove or rename options |
 
 Dependabot and Renovate read the middle number as a SemVer minor release. If you need identical output, configure them to propose meso updates separately rather than merging them automatically.
 

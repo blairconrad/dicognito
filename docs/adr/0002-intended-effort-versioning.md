@@ -8,6 +8,8 @@ Amended 2026-12-05: a change to a default that removes or keeps a whole category
 
 Amended 2026-12-18: deprecating a public name or option is meso, and removing or renaming it is macro.
 
+Amended 2026-12-20: there is no 0.20.0; the first release under this policy is 1.0.0. The table of change types and their effort is kept in the README.
+
 ## Context
 
 dicognito has three contracts with its users:
@@ -30,7 +32,7 @@ The Black formatter faces the same problem, since its output is its contract. It
 
 ## Decision
 
-Use EffVer, with a written output-stability policy. The first release under it is 0.20.0. While dicognito is below 1.0, versions read as `0.Macro.Micro`, so a change that would be meso also bumps the middle number until 1.0.
+Use EffVer, with a written output-stability policy. The first release under it is 1.0.0, which follows 0.19.x directly.
 
 For a given input, seed and set of options, and a pydicom version within the supported range:
 
@@ -38,13 +40,13 @@ For a given input, seed and set of options, and a pydicom version within the sup
 - **Meso** releases may modify attributes that were previously passed through, change the values generated for attributes that are not used to link objects, and drop support for old Python or pydicom versions. They may deprecate a public Python name, command-line option, or option value: it keeps working and logs a warning, and the release notes say when it will be removed. They do not change identifiers, UIDs, patient names or dates, and they do not change a default that removes or keeps a whole category of attributes (for example private attributes or overlays), because users who rely on the category have to change how they run dicognito.
 - **Macro** releases may change any output, including the values that link objects across runs, and may change a default that removes or keeps a whole category of attributes. The whole-day date shift of ADR-0001 and removing private attributes by default are examples. They may also remove or rename a public Python name, command-line option, or option value, including one that an earlier release deprecated.
 
-The policy protects the user who builds test data incrementally: linking values change only in macro releases. When in doubt, bump higher; EffVer allows over-bumping, and the cost is only that users are more careful than necessary. Macro output changes are batched, and the notes of the release before a planned macro release say what is coming. 0.20.0, the first release under this policy, could not be announced that way, so its own notes explain the change. Meso releases are not held back to collect changes. Each release's notes list every output change by attribute under an "Output changes" heading. A change that affects output is listed there and not under New, Changed or Fixed, except that a change to the Python API or the command line that also affects output appears under both.
+The policy protects the user who builds test data incrementally: linking values change only in macro releases. When in doubt, bump higher; EffVer allows over-bumping, and the cost is only that users are more careful than necessary. Macro output changes are batched, and the notes of the release before a planned macro release say what is coming. 1.0.0, the first release under this policy, could not be announced that way, so its release candidates and its own notes explain the change. Meso releases are not held back to collect changes. Each release's notes list every output change by attribute under an "Output changes" heading. A change that affects output is listed there and not under New, Changed or Fixed, except that a change to the Python API or the command line that also affects output appears under both.
 
 ## Consequences
 
 - Users who need identical output pin to micro releases (`dicognito~=X.Y.Z`). Users who want newer privacy coverage but linked output across runs pin to meso and micro releases within one macro number. Dependabot and Renovate read the middle number as a SemVer minor release, so users in the first group must not let them merge meso updates automatically. The README says this.
-- A bump is a judgement. A table of change types and their bumps is kept with the policy and extended in the pull request that first needs a new row, and each pull request is labelled `micro`, `meso` or `macro` so the release number can be read off the merged pull requests.
+- A bump is a judgement. A table of change types and their bumps is kept with the policy, in the README's "Versioning and output stability" section, and extended in the pull request that first needs a new row, and each pull request is labelled `micro`, `meso` or `macro` so the release number can be read off the merged pull requests.
 - Output that changes only because pydicom changes is outside the contract, which is limited to the supported pydicom range. Such a change found by CI gets a release-note entry and, where possible, a release that restores the old output.
 - A release that turns out to change linking values under a micro number is corrected by a new micro release that reverts the change, with the change re-released as a meso or macro version. The mis-numbered release is yanked from PyPI if it could damage data.
-- A 1.0.0 release marks the start of the stability promise. If it changes the public API it is a macro release, but it should change no output relative to the last 0.x release.
+- 1.0.0 marks the start of the stability promise. It is a macro release that carries every output change and public API change since 0.19.x, and its release notes use 0.19.x as the baseline.
 - The README gains a "Versioning and output stability" section, and the release notes gain an "Output changes" heading. A preview flag for upcoming macro changes, as Black has, is not needed while macro changes are rare and batched, and can be revisited after 1.0.
