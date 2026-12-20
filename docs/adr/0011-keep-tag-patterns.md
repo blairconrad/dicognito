@@ -1,6 +1,6 @@
 # 11. Tag patterns and creator-based private tag matching in --keep
 
-Status: Proposed
+Status: Accepted
 
 Date: 2026-12-13
 
