@@ -1,0 +1,31 @@
+name: effver label
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  statuses: write
+
+jobs:
+  effver-label:
+    name: Post effver label status
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report whether the pull request has an effver label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          count=$(jq '[.[] | select(startswith("effver:"))] | length' <<< "$LABELS")
+          if [ "$count" -eq 1 ]; then
+            state=success
+            description="Effort label chosen"
+          else
+            state=pending
+            description="Waiting for the maintainer to choose an effver label"
+          fi
+          gh api "repos/$REPOSITORY/statuses/$SHA" \
+            -f state="$state" -f context="effver label" -f description="$description"
