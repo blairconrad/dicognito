@@ -1,0 +1,40 @@
+name: effver label status
+
+on:
+  workflow_run:
+    workflows: [effver label]
+    types: [completed]
+
+permissions:
+  statuses: write
+  pull-requests: read
+
+jobs:
+  post-status:
+    name: Post effver label status
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post whether the pull request has one effver label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          # Set by the triggering run, which may come from a fork: treat as untrusted.
+          RUN_TITLE: ${{ github.event.workflow_run.display_title }}
+        run: |
+          if ! [[ "$RUN_TITLE" =~ ^effver\ label\ for\ pull\ request\ ([0-9]+)$ ]]; then
+            echo "::error::Unexpected run title: no pull request number"
+            exit 1
+          fi
+          number="${BASH_REMATCH[1]}"
+          pull_request=$(gh api "repos/$REPOSITORY/pulls/$number")
+          sha=$(jq -r .head.sha <<< "$pull_request")
+          count=$(jq '[.labels[].name | select(startswith("effver:"))] | length' <<< "$pull_request")
+          if [ "$count" -eq 1 ]; then
+            state=success
+            description="Effort label chosen"
+          else
+            state=pending
+            description="Waiting for the maintainer to choose an effver label"
+          fi
+          gh api "repos/$REPOSITORY/statuses/$sha" \
+            -f state="$state" -f context="effver label" -f description="$description"

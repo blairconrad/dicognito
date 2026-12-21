@@ -1,5 +1,7 @@
 name: effver label
 
+run-name: effver label for pull request ${{ github.event.pull_request.number }}
+
 on:
   pull_request:
     types: [opened, reopened, synchronize, labeled, unlabeled]
@@ -8,17 +10,8 @@ permissions: {}
 
 jobs:
   effver-label:
-    name: "Maintainer: choose an effver label"
+    name: Request the effver label status
     runs-on: ubuntu-latest
     steps:
-      - name: Check that the pull request has one effver label
-        env:
-          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
-        run: |
-          count=$(jq '[.[] | select(startswith("effver:"))] | length' <<< "$LABELS")
-          if [ "$count" -ne 1 ]; then
-            message="This check is for the maintainer, who labels each pull request with the effort it implies. There's nothing you need to do."
-            echo "::error::$message"
-            echo "$message" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
+      - name: Hand over to the effver label status workflow
+        run: echo "The effver label status workflow posts the status for this pull request."
