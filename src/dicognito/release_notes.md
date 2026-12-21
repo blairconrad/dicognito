@@ -26,6 +26,7 @@
 ### New
 
 - Support Python 3.15 ([#187](https://github.com/blairconrad/dicognito/issues/187))
+- Warn (via logging) when anonymizing a file that dicognito has already anonymized, and anonymize it anyway ([#224](https://github.com/blairconrad/dicognito/issues/224))
 
 ### Fixed
 

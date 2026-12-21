@@ -438,7 +438,6 @@ def test_conversion_error_does_not_stop_other_files_from_being_written():
     assert len(os.listdir(path_to("new_dir"))) == 2  # noqa: PLR2004
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="re-anonymizing dicognito output does not warn")
 def test_reanonymizing_dicognito_output_warns(caplog):
     set_log_level(caplog, logging.WARNING)
     file_name = path_to("p01_s01_s01_i01.dcm")
