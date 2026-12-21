@@ -4,6 +4,8 @@ Status: Accepted
 
 Date: 2026-12-10
 
+Amended 2026-12-20 by [ADR-0012](0012-default-options-and-sequences.md): the default is named as Basic with two options and listed exceptions, and compound codes, sequences and unlisted attributes are decided.
+
 ## Context
 
 When dicognito runs with no options, what it does to each attribute is not written down anywhere. It follows from the VR-based handlers and a few name-based ones, and so differs from PS3.15 Basic in ways nobody chose. Of the attributes in Table E.1-1 that Basic changes, removes or empties, dicognito leaves about 270 alone, and it replaces some that Basic removes. Users cannot tell which differences are deliberate.
