@@ -94,4 +94,4 @@ The pull request should include a description starting with "Fixes #12345." (usi
 course) if it fixes an issue. If there's no issue, be sure to clearly explain the intent of the change.
 
 The maintainer labels each pull request with the effort it implies for existing users.
-Until then, the "effver label" check shows as waiting; you don't need to do anything about it.
+Until then, the "Maintainer: choose an effver label" check fails; you don't need to do anything about it.
