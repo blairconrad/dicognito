@@ -5,10 +5,10 @@ import pytest
 from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset
 
+from dicognito._idanonymizer import IDAnonymizer
+from dicognito._uianonymizer import UIAnonymizer
 from dicognito.element_anonymizer import ElementAnonymizer
-from dicognito.idanonymizer import IDAnonymizer
 from dicognito.randomizer import Randomizer
-from dicognito.uianonymizer import UIAnonymizer
 
 
 def _handle(anonymizer: ElementAnonymizer, keyword: str, value: object) -> tuple[bool, object]:

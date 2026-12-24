@@ -3,8 +3,8 @@ import re
 from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.valuerep import MAX_VALUE_LEN
 
+from dicognito._equipmentanonymizer import EquipmentAnonymizer
 from dicognito.anonymizer import Anonymizer
-from dicognito.equipmentanonymizer import EquipmentAnonymizer
 
 INSTITUTION_NAME_PATTERN = re.compile(r"^[A-Z]+ [A-Z]+ [A-Z ]+$")
 

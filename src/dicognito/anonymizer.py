@@ -8,17 +8,17 @@ from typing import TYPE_CHECKING
 
 import pydicom
 
-from dicognito.addressanonymizer import AddressAnonymizer
-from dicognito.dataset_updater import DatasetUpdater, DeidentificationMethodUpdater, PatientIdentityRemovedUpdater
-from dicognito.datetimeanonymizer import DateTimeAnonymizer
-from dicognito.equipmentanonymizer import EquipmentAnonymizer
-from dicognito.fixedvalueanonymizer import FixedValueAnonymizer
-from dicognito.idanonymizer import IDAnonymizer
-from dicognito.pnanonymizer import PNAnonymizer
-from dicognito.private_attributes import PrivateAttributeHandler
+from dicognito._addressanonymizer import AddressAnonymizer
+from dicognito._dataset_updater import DatasetUpdater, DeidentificationMethodUpdater, PatientIdentityRemovedUpdater
+from dicognito._datetimeanonymizer import DateTimeAnonymizer
+from dicognito._equipmentanonymizer import EquipmentAnonymizer
+from dicognito._fixedvalueanonymizer import FixedValueAnonymizer
+from dicognito._idanonymizer import IDAnonymizer
+from dicognito._pnanonymizer import PNAnonymizer
+from dicognito._private_attributes import PrivateAttributeHandler
+from dicognito._uianonymizer import UIAnonymizer
+from dicognito._unwantedelements import UnwantedElementsStripper
 from dicognito.randomizer import Randomizer
-from dicognito.uianonymizer import UIAnonymizer
-from dicognito.unwantedelements import UnwantedElementsStripper
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, MutableSequence, Sequence

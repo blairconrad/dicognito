@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING
 import pydicom
 
 import dicognito
+from dicognito._filters import BurnedInAnnotationGuard
 from dicognito.anonymizer import Anonymizer
-from dicognito.filters import BurnedInAnnotationGuard
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

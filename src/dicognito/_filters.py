@@ -8,7 +8,7 @@ import operator
 import os
 from typing import TYPE_CHECKING
 
-from dicognito.pipeline import Filter
+from dicognito._pipeline import Filter
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

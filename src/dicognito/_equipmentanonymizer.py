@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 import pydicom
 
-from dicognito.addressanonymizer import AddressAnonymizer
+from dicognito._addressanonymizer import AddressAnonymizer
 from dicognito.element_anonymizer import ElementAnonymizer
 from dicognito.randomizer import Randomizer
 
@@ -21,7 +21,7 @@ class EquipmentAnonymizer(ElementAnonymizer):
         randomizer : dicognito.randomizer.Randomizer
             Provides repeatable pseudo-random numbers for institution names.
 
-        address_anonymizer : dicognito.addressanonymizer.AddressAnonymizer
+        address_anonymizer : dicognito._addressanonymizer.AddressAnonymizer
             Provides anonymized address components.
 
         """
