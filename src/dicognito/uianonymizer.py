@@ -9,7 +9,6 @@ from pydicom.tag import Tag
 from pydicom.uid import UID
 
 from dicognito.element_anonymizer import ElementAnonymizer
-from dicognito.randomizer import Randomizer
 
 # Fixed namespace for dicognito's name-based UUIDs. Never change it, or the same
 # seed will stop producing the same UIs.
@@ -55,10 +54,9 @@ class UIAnonymizer(ElementAnonymizer):
     or its attribute names a SOP class, a transfer syntax or an implementation.
     """
 
-    def __init__(self, randomizer: Randomizer) -> None:
+    def __init__(self, seed: str) -> None:
         """Create a new UIAnonymizer."""
-        self._randomizer = randomizer
-        self._seed_namespace = uuid.uuid5(DICOGNITO_NAMESPACE, randomizer.seed)
+        self._seed_namespace = uuid.uuid5(DICOGNITO_NAMESPACE, seed)
 
     def __call__(
         self,

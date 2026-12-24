@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from typing import TYPE_CHECKING
 
 import pydicom
@@ -84,6 +85,7 @@ class Anonymizer:
         minimum_offset_hours = 62 * 24
         maximum_offset_hours = 730 * 24
 
+        seed = str(os.urandom(20)) if seed is None else str(seed)
         randomizer = Randomizer(seed)
 
         date_offset_hours = -(
@@ -106,7 +108,7 @@ class Anonymizer:
                 "ReferringPhysicianTelephoneNumbers",
                 "ResponsibleOrganization",
             ),
-            UIAnonymizer(randomizer),
+            UIAnonymizer(seed),
             PNAnonymizer(randomizer),
             IDAnonymizer(
                 randomizer,
