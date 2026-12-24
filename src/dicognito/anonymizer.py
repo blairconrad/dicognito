@@ -87,6 +87,7 @@ class Anonymizer:
 
         seed = str(os.urandom(20)) if seed is None else str(seed)
         randomizer = Randomizer(seed)
+        self._randomizer = randomizer
 
         date_offset_hours = -(
             randomizer.to_int("date_offset") % (maximum_offset_hours - minimum_offset_hours) + minimum_offset_hours
@@ -142,6 +143,11 @@ class Anonymizer:
             DeidentificationMethodUpdater(),
             PatientIdentityRemovedUpdater(),
         ]
+
+    @property
+    def randomizer(self) -> Randomizer:
+        """The randomizer that the built-in handlers use, for custom handlers to derive consistent values from."""
+        return self._randomizer
 
     def anonymize(self, dataset: pydicom.dataset.Dataset) -> None:
         """
