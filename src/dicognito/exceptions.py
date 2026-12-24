@@ -1,15 +1,6 @@
 """Defines Dicognito custom exceptions."""
 
 
-class FilterError(Exception):
-    """
-    Error raised by a pipeline Filter that cannot process a dataset.
-
-    The message is meant for the user and should say everything they need to know,
-    so the command line reports it without a stack trace.
-    """
-
-
 class TagError(ValueError):
     """Error raised when a tag name does not properly define a DICOM tag."""
 

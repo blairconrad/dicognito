@@ -13,8 +13,8 @@ from pydicom.datadict import keyword_for_tag
 
 from dicognito._config import parse_arguments
 from dicognito.anonymizer import Anonymizer
-from dicognito.exceptions import FilterError, TagError
-from dicognito.filters import BurnedInAnnotationGuard, SaveInPlace, SaveToSOPInstanceUID, Summarize
+from dicognito.exceptions import TagError
+from dicognito.filters import BurnedInAnnotationGuard, FilterError, SaveInPlace, SaveToSOPInstanceUID, Summarize
 from dicognito.pipeline import Pipeline
 from dicognito.value_keeper import ValueKeeper
 
