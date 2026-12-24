@@ -5,6 +5,8 @@ from collections.abc import Iterator
 from pydicom import DataElement
 from pydicom.dataset import Dataset
 
+__all__ = ["ElementAnonymizer"]
+
 
 class ElementAnonymizer:
     """

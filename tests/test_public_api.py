@@ -1,16 +1,28 @@
 """The public Python API is exactly what docs/adr/0009-public-api-surface.md lists."""
 
+import importlib
+import pkgutil
 from collections.abc import Iterator
 
 import pydicom
 import pytest
 from pydicom.dataset import Dataset
 
+import dicognito
 from dicognito.anonymizer import Anonymizer
 from dicognito.element_anonymizer import ElementAnonymizer
 from dicognito.randomizer import Randomizer
 
 from .data_for_tests import load_test_instance
+
+PUBLIC_NAMES = {
+    "dicognito": ["__version__"],
+    "dicognito.anonymizer": ["Anonymizer"],
+    "dicognito.element_anonymizer": ["ElementAnonymizer"],
+    "dicognito.exceptions": ["TagError"],
+    "dicognito.randomizer": ["Randomizer"],
+    "dicognito.value_keeper": ["ValueKeeper"],
+}
 
 
 class PatientIDReplacer(ElementAnonymizer):
@@ -26,6 +38,23 @@ class PatientIDReplacer(ElementAnonymizer):
 
     def describe_actions(self) -> Iterator[str]:
         yield "Replace PatientID"
+
+
+@pytest.mark.parametrize(("module_name", "names"), PUBLIC_NAMES.items())
+def test_public_module_exports_exactly_the_documented_names(module_name: str, names: list[str]) -> None:
+    module = importlib.import_module(module_name)
+
+    assert sorted(module.__all__) == names
+    for name in names:
+        assert hasattr(module, name)
+
+
+def test_every_other_module_is_internal():
+    modules = {f"dicognito.{module.name}" for module in pkgutil.iter_modules(dicognito.__path__)}
+
+    public_modules = {name for name in modules if not name.startswith("dicognito._")}
+
+    assert public_modules == PUBLIC_NAMES.keys() - {"dicognito"}
 
 
 def test_randomizer_property_is_read_only():

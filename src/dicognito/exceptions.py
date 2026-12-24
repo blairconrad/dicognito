@@ -1,5 +1,7 @@
 """Defines Dicognito custom exceptions."""
 
+__all__ = ["TagError"]
+
 
 class TagError(ValueError):
     """Error raised when a tag name does not properly define a DICOM tag."""

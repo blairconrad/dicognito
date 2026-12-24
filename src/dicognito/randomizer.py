@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+__all__ = ["Randomizer"]
+
 
 class Randomizer:
     """Source of hard-to-predict numbers."""

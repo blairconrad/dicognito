@@ -25,6 +25,8 @@ if TYPE_CHECKING:
 
     from dicognito.element_anonymizer import ElementAnonymizer
 
+__all__ = ["Anonymizer"]
+
 logger = logging.getLogger(__name__)
 
 

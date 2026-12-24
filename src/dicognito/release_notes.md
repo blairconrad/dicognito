@@ -22,6 +22,9 @@
 
 - Use [Intended Effort Versioning (EffVer)](https://jacobtomlinson.dev/effver/), Macro.Meso.Micro, so a release's number shows the effort needed to upgrade. 1.0.0 is the first release numbered this way. See the [versioning and output stability policy](https://github.com/blairconrad/dicognito/blob/main/README.md#versioning-and-output-stability) and [ADR 2](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0002-intended-effort-versioning.md). ([#212](https://github.com/blairconrad/dicognito/issues/212))
 - Drop support for Python 3.10 ([#185](https://github.com/blairconrad/dicognito/issues/185))
+- Define the [public Python API](https://github.com/blairconrad/dicognito/blob/main/README.md#python-api), and make everything else internal ([#247](https://github.com/blairconrad/dicognito/issues/247))  
+  These modules now have a leading underscore in their names, with no aliases for the old names: `addressanonymizer`, `dataset_updater`, `datetimeanonymizer`, `equipmentanonymizer`, `filters`, `fixedvalueanonymizer`, `idanonymizer`, `pipeline`, `pnanonymizer`, `private_attributes`, `uianonymizer`, `unwantedelements`.  
+  `Randomizer.seed` is no longer available, and constructing a `Randomizer` is not supported.
 
 ### New
 
