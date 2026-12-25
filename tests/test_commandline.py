@@ -88,11 +88,11 @@ def test_ignores_file_that_do_not_match_glob():
 
 def test_summary_mixed_files_reports_on_each_study(capsys):
     expected_output = """\
-| Accession Number |  Patient ID  |     Patient Name      |
-| ---------------- | ------------ | --------------------- |
-| 028EY1JNTTP8     | DQFZ0HDKPYUX | JENSEN^KELLIE^PATRICK |
-| 5VIGINLZ0LPZ     | DQFZ0HDKPYUX | JENSEN^KELLIE^PATRICK |
-| PYDV44HEDN1E     | LXO0DMOPN7PV | BUCHANAN^ALBA^MADGE   |
+| Accession Number |  Patient ID  |      Patient Name      |
+| ---------------- | ------------ | ---------------------- |
+| 21T6OARKTK6W     | WP2D3OCA7L2B | VANG^DIANE^JULIA       |
+| XY847CMRNCF9     | P7VQX38147KU | LOPEZ^NATALIE^JEANETTE |
+| ZP190EISBRY6     | P7VQX38147KU | LOPEZ^NATALIE^JEANETTE |
 """
     run_dicognito(path_to("p*"))
     (actual_output, _actual_error) = capsys.readouterr()
@@ -111,9 +111,9 @@ def test_summary_with_quiet_no_report(capsys):
 
 def test_summary_no_accession_number(capsys):
     expected_output = """\
-| Accession Number |  Patient ID  |    Patient Name     |
-| ---------------- | ------------ | ------------------- |
-|                  | LXO0DMOPN7PV | BUCHANAN^ALBA^MADGE |
+| Accession Number |  Patient ID  |   Patient Name   |
+| ---------------- | ------------ | ---------------- |
+|                  | WP2D3OCA7L2B | VANG^DIANE^JULIA |
 """
     run_dicognito(path_to("p*"))
     (actual_output, _actual_error) = capsys.readouterr()

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-import hashlib
+import hmac
+import math
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -13,6 +14,9 @@ __all__ = ["Randomizer"]
 
 class Randomizer:
     """Source of hard-to-predict numbers."""
+
+    # 64 bits fewer than to_int provides, so the remainders are very nearly uniform.
+    _MAX_COMBINATIONS = 2**192
 
     def __init__(self, seed: str) -> None:
         """
@@ -38,14 +42,8 @@ class Randomizer:
             The original value that will ultimately be replaced.
 
         """
-        message = self._seed + original_value
-        encoded = message.encode("utf8")
-        digest = hashlib.md5(encoded).digest()  # noqa: S324
-        result = 0
-        for c in digest:
-            result *= 0x100
-            result += c
-        return result
+        digest = hmac.new(self._seed.encode("utf8"), original_value.encode("utf8"), "sha256").digest()
+        return int.from_bytes(digest, "big")
 
     def get_ints_from_ranges(self, original_value: str, *suprema: int) -> Sequence[int]:
         """
@@ -61,8 +59,22 @@ class Randomizer:
 
         suprema : sequence of int
             The upper bounds for each of the desired integer ranges.
+            Each must be at least 1, and their product at most 2**192.
+
+        Raises
+        ------
+        ValueError
+            If a supremum is less than 1, or the product of the suprema is
+            greater than 2**192.
 
         """
+        if any(s < 1 for s in suprema):
+            message = f"Every supremum must be at least 1, but got {suprema}."
+            raise ValueError(message)
+        if math.prod(suprema) > self._MAX_COMBINATIONS:
+            message = f"The product of the suprema must be at most 2**192, but got {suprema}."
+            raise ValueError(message)
+
         big_int = self.to_int(original_value)
         result = []
         for s in suprema:

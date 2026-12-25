@@ -89,8 +89,11 @@ KnownDefect = tuple[str, type[Exception]]
 # Each known defect is a reason and the exception type the test fails with today.
 # Marking the type keeps a test from passing as an xfail for some unrelated reason.
 POPULATED_BY_ID = ("empty IDs are replaced with a generated ID", AssertionError)
-RAISED_BY_ID = ("an ID with a None or empty-bytes value raises", TypeError)
-RAISED_BY_PERSON_NAME_COMPONENT = ("an empty component of a multi-valued PN raises", TypeError)
+RAISED_BY_ID = ("an ID with a None or empty-bytes value raises", AttributeError)
+POPULATED_BY_PERSON_NAME_COMPONENT = (
+    "an empty component of a multi-valued PN is replaced with a generated name",
+    AssertionError,
+)
 RAISED_BY_DATE_COMPONENT = ("an empty component of a multi-valued DA or DT raises", ValueError)
 POPULATED_BY_UID_COMPONENT = ("an empty component of a multi-valued UI is replaced with a UID", AssertionError)
 
@@ -104,7 +107,7 @@ def known_defect_for_scalar(keyword: str, empty_name: str) -> KnownDefect | None
 def known_defect_for_component(keyword: str) -> KnownDefect | None:
     value_representation = pydicom.datadict.dictionary_VR(keyword)
     return {
-        "PN": RAISED_BY_PERSON_NAME_COMPONENT,
+        "PN": POPULATED_BY_PERSON_NAME_COMPONENT,
         "DA": RAISED_BY_DATE_COMPONENT,
         "DT": RAISED_BY_DATE_COMPONENT,
         "LO": POPULATED_BY_ID,

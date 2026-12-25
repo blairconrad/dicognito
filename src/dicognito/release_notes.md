@@ -17,6 +17,8 @@
   It is replaced whether or not InstitutionName is present, and is no longer derived from InstitutionName, so keeping InstitutionName no longer keeps InstitutionAddress.
 - Replace InstitutionName with a made-up name such as "EMERALD MOOR CLINIC" (previously a city and street, which could contradict the address) and no longer add an InstitutionAddress to a dataset that had none
 - Leave empty InstitutionName and InstitutionalDepartmentName values empty ([#194](https://github.com/blairconrad/dicognito/issues/194))
+- Derive replacement values with HMAC-SHA-256 instead of MD5 ([#249](https://github.com/blairconrad/dicognito/issues/249))  
+  The same seed now produces different names, identifiers, addresses, institution names, and date offsets than in 0.19.x.
 
 ### Changed
 
@@ -25,6 +27,7 @@
 - Define the [public Python API](https://github.com/blairconrad/dicognito/blob/main/README.md#python-api), and make everything else internal ([#247](https://github.com/blairconrad/dicognito/issues/247))  
   These modules now have a leading underscore in their names, with no aliases for the old names: `addressanonymizer`, `dataset_updater`, `datetimeanonymizer`, `equipmentanonymizer`, `filters`, `fixedvalueanonymizer`, `idanonymizer`, `pipeline`, `pnanonymizer`, `private_attributes`, `uianonymizer`, `unwantedelements`.  
   `Randomizer.seed` is no longer available, and constructing a `Randomizer` is not supported.
+- Raise `ValueError` from `Randomizer.get_ints_from_ranges` when a supremum is less than 1, or when the product of the suprema is greater than 2**192 ([#249](https://github.com/blairconrad/dicognito/issues/249))
 
 ### New
 
