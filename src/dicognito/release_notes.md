@@ -17,6 +17,8 @@
   It is replaced whether or not InstitutionName is present, and is no longer derived from InstitutionName, so keeping InstitutionName no longer keeps InstitutionAddress.
 - Replace InstitutionName with a made-up name such as "EMERALD MOOR CLINIC" (previously a city and street, which could contradict the address) and no longer add an InstitutionAddress to a dataset that had none
 - Leave empty InstitutionName and InstitutionalDepartmentName values empty ([#194](https://github.com/blairconrad/dicognito/issues/194))
+- Derive replacement values with HMAC-SHA-256 instead of MD5 ([#249](https://github.com/blairconrad/dicognito/issues/249))  
+  The same seed now produces different names, identifiers, addresses, institution names, and date offsets than in 0.19.x.
 
 ### Changed
 

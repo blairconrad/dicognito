@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import hashlib
+import hmac
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -38,14 +38,8 @@ class Randomizer:
             The original value that will ultimately be replaced.
 
         """
-        message = self._seed + original_value
-        encoded = message.encode("utf8")
-        digest = hashlib.md5(encoded).digest()  # noqa: S324
-        result = 0
-        for c in digest:
-            result *= 0x100
-            result += c
-        return result
+        digest = hmac.new(self._seed.encode("utf8"), original_value.encode("utf8"), "sha256").digest()
+        return int.from_bytes(digest, "big")
 
     def get_ints_from_ranges(self, original_value: str, *suprema: int) -> Sequence[int]:
         """
