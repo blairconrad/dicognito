@@ -76,10 +76,15 @@ class DateTimeAnonymizer(ElementAnonymizer):
             if time_element and time_element.value:
                 times = self._get_value_as_sequence(time_element)
 
-        new_dates = []
-        new_times = []
+        new_dates: list[str] = []
+        new_times: list[str] = []
 
         for date, time in zip_longest(dates, times, fillvalue=""):
+            if not date:
+                new_dates.append(date)
+                new_times.append(time)
+                continue
+
             # The ACR-NEMA Standard 300 (predecessor to DICOM) supported formats
             # YYYY.MM.DD and HH:MM:SS.frac. Accept them.
             clean_date = date.replace(".", "")
@@ -89,7 +94,7 @@ class DateTimeAnonymizer(ElementAnonymizer):
             new_dates.append(new_datetime[:8])
             new_times.append(new_datetime[8:])
 
-        data_element.value = new_dates
+        data_element.value = new_dates[: len(dates)]
         if times:
             time_element.value = new_times  # type: ignore[union-attr]
 
@@ -98,6 +103,8 @@ class DateTimeAnonymizer(ElementAnonymizer):
         data_element.value = [self._shift_zoned_datetime(datetime_value) for datetime_value in datetimes]
 
     def _shift_zoned_datetime(self, datetime_value: str) -> str:
+        if not datetime_value:
+            return datetime_value
         if match := _UTC_OFFSET_RE.search(datetime_value):
             return self._shift_datetime(datetime_value[: match.start()]) + match.group(0)
         return self._shift_datetime(datetime_value)

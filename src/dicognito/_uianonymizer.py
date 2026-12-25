@@ -103,6 +103,8 @@ class UIAnonymizer(ElementAnonymizer):
         )
 
     def _replace_ui(self, ui: UID) -> str:
+        if not ui:
+            return ui
         # For a UID, is_private only means that it's not under the DICOM root, "1.2.840.10008.".
         # A malformed value wasn't issued by DICOM, even if it starts with the root, so it's replaced.
         if ui.is_valid and not ui.is_private:

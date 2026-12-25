@@ -16,7 +16,9 @@
 - Anonymize InstitutionAddress ([#192](https://github.com/blairconrad/dicognito/issues/192))  
   It is replaced whether or not InstitutionName is present, and is no longer derived from InstitutionName, so keeping InstitutionName no longer keeps InstitutionAddress.
 - Replace InstitutionName with a made-up name such as "EMERALD MOOR CLINIC" (previously a city and street, which could contradict the address) and no longer add an InstitutionAddress to a dataset that had none
-- Leave empty InstitutionName and InstitutionalDepartmentName values empty ([#194](https://github.com/blairconrad/dicognito/issues/194))
+- Leave empty values empty ([#194](https://github.com/blairconrad/dicognito/issues/194))  
+  Empty identifiers such as PatientID, AccessionNumber, and StationName used to be replaced with one generated value, which made unrelated objects look related. Empty InstitutionName and InstitutionalDepartmentName values were also replaced.  
+  An empty component of a multi-valued element also stays empty, and no longer causes an error in dates or person names.
 - Derive replacement values with HMAC-SHA-256 instead of MD5 ([#249](https://github.com/blairconrad/dicognito/issues/249))  
   The same seed now produces different names, identifiers, addresses, institution names, and date offsets than in 0.19.x.
 
