@@ -27,6 +27,7 @@
 - Define the [public Python API](https://github.com/blairconrad/dicognito/blob/main/README.md#python-api), and make everything else internal ([#247](https://github.com/blairconrad/dicognito/issues/247))  
   These modules now have a leading underscore in their names, with no aliases for the old names: `addressanonymizer`, `dataset_updater`, `datetimeanonymizer`, `equipmentanonymizer`, `filters`, `fixedvalueanonymizer`, `idanonymizer`, `pipeline`, `pnanonymizer`, `private_attributes`, `uianonymizer`, `unwantedelements`.  
   `Randomizer.seed` is no longer available, and constructing a `Randomizer` is not supported.
+- Raise `ValueError` from `Randomizer.get_ints_from_ranges` when a supremum is less than 1, or when the product of the suprema is greater than 2**192 ([#249](https://github.com/blairconrad/dicognito/issues/249))
 
 ### New
 
