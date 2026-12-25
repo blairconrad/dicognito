@@ -51,12 +51,13 @@ def load_test_instance() -> pydicom.dataset.Dataset:  # noqa: PLR0915
     dataset.PerformedProcedureStepID = "PERFORMEDID"
     dataset.ScheduledProcedureStepID = "SCHEDULEDID"
 
-    dataset.FillerOrderNumberImagingServiceRequest = ""
-    dataset.FillerOrderNumberImagingServiceRequestRetired = ""
-    dataset.FillerOrderNumberProcedure = ""
-    dataset.PlacerOrderNumberImagingServiceRequest = ""
-    dataset.PlacerOrderNumberImagingServiceRequestRetired = ""
-    dataset.PlacerOrderNumberProcedure = ""
+    dataset.AccessionNumber = "ACCESSIONNUMBER"
+    dataset.FillerOrderNumberImagingServiceRequest = "FILLERREQUEST"
+    dataset.FillerOrderNumberImagingServiceRequestRetired = "FILLERRETIRED"
+    dataset.FillerOrderNumberProcedure = "FILLERPROCEDURE"
+    dataset.PlacerOrderNumberImagingServiceRequest = "PLACERREQUEST"
+    dataset.PlacerOrderNumberImagingServiceRequestRetired = "PLACERRETIRED"
+    dataset.PlacerOrderNumberProcedure = "PLACERPROCEDURE"
 
     dataset.Occupation = "VIGILANTE"
     dataset.PatientInsurancePlanCodeSequence = [code("VALUE", "DESIGNATOR", "MEANING")]
