@@ -63,6 +63,9 @@ class PNAnonymizer(ElementAnonymizer):
         yield "Replace all PN elements with anonymized values"
 
     def _new_pn(self, sex: str | None, original_value: str) -> str:
+        if not original_value:
+            return original_value
+
         if sex == "F":
             first_names: tuple[str, ...] = self._female_first_names
         elif sex == "M":
@@ -70,10 +73,8 @@ class PNAnonymizer(ElementAnonymizer):
         else:
             first_names = self._all_first_names
 
-        if original_value:
-            original_value = str(original_value).rstrip("^")
         indices = self.randomizer.get_ints_from_ranges(
-            original_value,
+            str(original_value).rstrip("^"),
             len(self._last_names),
             len(first_names),
             len(self._all_first_names),

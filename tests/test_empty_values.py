@@ -76,50 +76,13 @@ EMPTY_VALUES = {"empty string": "", "None": None, "empty bytes": b""}
 
 # keyword -> a non-empty component to put after an empty one
 COMPONENT_KEYWORDS = {
-    "SOPClassesInStudy": "1.2.3",
+    "IrradiationEventUID": "1.2.3",
     "OtherPatientNames": "DOE^JANE",
     "PerformingPhysicianName": "DOE^JOHN",
     "OtherPatientIDs": "A1",
     "DateOfLastCalibration": "20200102",
     "DateTimeOfLastCalibration": "20200102101010",
 }
-
-KnownDefect = tuple[str, type[Exception]]
-
-# Each known defect is a reason and the exception type the test fails with today.
-# Marking the type keeps a test from passing as an xfail for some unrelated reason.
-POPULATED_BY_ID = ("empty IDs are replaced with a generated ID", AssertionError)
-RAISED_BY_ID = ("an ID with a None or empty-bytes value raises", AttributeError)
-POPULATED_BY_PERSON_NAME_COMPONENT = (
-    "an empty component of a multi-valued PN is replaced with a generated name",
-    AssertionError,
-)
-RAISED_BY_DATE_COMPONENT = ("an empty component of a multi-valued DA or DT raises", ValueError)
-POPULATED_BY_UID_COMPONENT = ("an empty component of a multi-valued UI is replaced with a UID", AssertionError)
-
-
-def known_defect_for_scalar(keyword: str, empty_name: str) -> KnownDefect | None:
-    if keyword in ID_KEYWORDS:
-        return POPULATED_BY_ID if empty_name == "empty string" else RAISED_BY_ID
-    return None
-
-
-def known_defect_for_component(keyword: str) -> KnownDefect | None:
-    value_representation = pydicom.datadict.dictionary_VR(keyword)
-    return {
-        "PN": POPULATED_BY_PERSON_NAME_COMPONENT,
-        "DA": RAISED_BY_DATE_COMPONENT,
-        "DT": RAISED_BY_DATE_COMPONENT,
-        "LO": POPULATED_BY_ID,
-        "UI": POPULATED_BY_UID_COMPONENT,
-    }.get(value_representation)
-
-
-def mark_known_defect(known_defect: KnownDefect | None) -> list[pytest.MarkDecorator]:
-    if known_defect is None:
-        return []
-    reason, exception_type = known_defect
-    return [pytest.mark.xfail(strict=True, raises=exception_type, reason=reason)]
 
 
 @pytest.mark.parametrize("keyword", REMOVED_KEYWORDS)
@@ -130,14 +93,8 @@ def test_unwanted_element_with_empty_value_is_removed(keyword, empty_name):
     assert keyword not in dataset
 
 
-@pytest.mark.parametrize(
-    ("keyword", "empty_name"),
-    [
-        pytest.param(keyword, empty_name, marks=mark_known_defect(known_defect_for_scalar(keyword, empty_name)))
-        for keyword in SCALAR_KEYWORDS
-        for empty_name in EMPTY_VALUES
-    ],
-)
+@pytest.mark.parametrize("keyword", SCALAR_KEYWORDS)
+@pytest.mark.parametrize("empty_name", EMPTY_VALUES)
 def test_empty_value_stays_empty(keyword, empty_name):
     dataset = anonymize_one_element(keyword, EMPTY_VALUES[empty_name])
 
@@ -145,22 +102,31 @@ def test_empty_value_stays_empty(keyword, empty_name):
     assert not dataset[keyword].value
 
 
-@pytest.mark.parametrize(
-    "keyword",
-    [
-        pytest.param(keyword, marks=mark_known_defect(known_defect_for_component(keyword)))
-        for keyword in COMPONENT_KEYWORDS
-    ],
-)
+@pytest.mark.parametrize("keyword", COMPONENT_KEYWORDS)
 def test_empty_component_of_multi_valued_element_stays_empty(keyword):
     original_value = COMPONENT_KEYWORDS[keyword]
 
+    anonymized_alone = anonymize_one_element(keyword, original_value)[keyword].value
+
     dataset = anonymize_one_element(keyword, ["", original_value])
 
-    anonymized_values = list(dataset[keyword].value)
-    assert len(anonymized_values) == 2  # noqa: PLR2004
-    assert not anonymized_values[0]
-    assert anonymized_values[1] != original_value
+    assert anonymized_alone != original_value
+    assert list(dataset[keyword].value) == ["", anonymized_alone]
+
+
+def test_time_without_date_component_is_unchanged():
+    new_date, new_time = anonymize_study_date_and_time("20200102", "111111")
+    assert new_date != "20200102"
+
+    assert anonymize_study_date_and_time(["", "20200102"], ["101010", "111111"]) == (
+        ["", new_date],
+        ["101010", new_time],
+    )
+    assert anonymize_study_date_and_time(["20200102", ""], ["111111", "101010"]) == (
+        [new_date, ""],
+        [new_time, "101010"],
+    )
+    assert anonymize_study_date_and_time("20200102", ["111111", "101010"]) == (new_date, [new_time, "101010"])
 
 
 @pytest.mark.parametrize("keyword", REMOVED_SEQUENCE_KEYWORDS)
@@ -177,11 +143,6 @@ def test_empty_sequence_is_kept():
     assert len(dataset.ReferencedStudySequence) == 0
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="empty accession numbers are replaced with one shared generated value",
-)
 def test_empty_accession_numbers_in_different_objects_stay_empty():
     anonymizer = Anonymizer(seed="empty values")
     anonymized_accession_numbers = []
@@ -225,3 +186,12 @@ def anonymize_one_element(keyword: str, value: object) -> Dataset:
     setattr(dataset, keyword, value)
     Anonymizer(seed="empty values").anonymize(dataset)
     return dataset
+
+
+def anonymize_study_date_and_time(date: object, time: object) -> tuple[object, object]:
+    dataset = Dataset()
+    dataset.file_meta = FileMetaDataset()
+    dataset.StudyDate = date
+    dataset.StudyTime = time
+    Anonymizer(seed="empty values").anonymize(dataset)
+    return dataset.StudyDate, dataset.StudyTime

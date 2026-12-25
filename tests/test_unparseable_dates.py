@@ -9,7 +9,6 @@ UNPARSEABLE_VALUES = [
     pytest.param("00000000", id="zeros"),
     pytest.param("20200230", id="impossible-day"),
     pytest.param("20200102-20200105", id="range"),
-    pytest.param(["20200102", ""], id="empty-component"),
 ]
 
 
