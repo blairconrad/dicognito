@@ -1,8 +1,11 @@
 import datetime as dt
+import warnings
 
 import pytest
+from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset, FileMetaDataset
 
+from dicognito._datetimeanonymizer import DateTimeAnonymizer
 from dicognito.anonymizer import Anonymizer
 from dicognito.value_keeper import ValueKeeper
 
@@ -19,11 +22,41 @@ def to_datetime(value: str) -> dt.datetime:
     return dt.datetime.strptime(value, "%Y%m%d%H%M%S")  # noqa: DTZ007
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="dates are shifted by hours, so a date with a time can move to another day (ADR-0001)",
+@pytest.mark.filterwarnings("ignore:Invalid value for VR")
+@pytest.mark.parametrize(
+    ("vr", "original", "expected"),
+    [
+        ("DA", "20200102", "20190924"),
+        ("DA", "2020.01.02", "20190924"),
+        ("DA", ["20200102", "20200411"], ["20190924", "20200102"]),
+        ("DT", "2020", "2019"),
+        ("DT", "202001", "201909"),
+        ("DT", "20200102", "20190924"),
+        ("DT", "2020010210", "2019092410"),
+        ("DT", "202001021010", "201909241010"),
+        ("DT", "20200102101010", "20190924101010"),
+        ("DT", "20200102101010.1", "20190924101010.1"),
+        ("DT", "20200102101010.123456", "20190924101010.123456"),
+        ("DT", "2020+0500", "2019+0500"),
+        ("DT", "202001-0430", "201909-0430"),
+        ("DT", "20200102+0000", "20190924+0000"),
+        ("DT", "2020010210+0500", "2019092410+0500"),
+        ("DT", "20200102101010.123456-0500", "20190924101010.123456-0500"),
+        ("DT", ["20200102101010", "20200411235959"], ["20190924101010", "20200102235959"]),
+        ("TM", "10", "10"),
+        ("TM", "101010.123456", "101010.123456"),
+        ("TM", "12:15:58", "12:15:58"),
+        ("TM", ["101010", "235959"], ["101010", "235959"]),
+    ],
 )
+def test_only_the_date_part_is_shifted(vr, original, expected):
+    element = DataElement(0x00080020, vr, original)
+
+    DateTimeAnonymizer(-100)(Dataset(), element)
+
+    assert element.value == expected
+
+
 def test_same_date_with_and_without_time_shifts_to_same_date():
     dataset = make_dataset(StudyDate="20200102", StudyTime="230000", SeriesDate="20200102")
 
@@ -32,9 +65,8 @@ def test_same_date_with_and_without_time_shifts_to_same_date():
     assert dataset.StudyDate == dataset.SeriesDate
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="dates are shifted by hours, not whole days (ADR-0001)")
-def test_date_shift_is_whole_days():
-    partial_day_shifts = {}
+def test_date_shift_is_62_to_729_whole_days():
+    unexpected_shifts = {}
     for seed in range(20):
         dataset = make_dataset(StudyDate="20200102", StudyTime="101010", AcquisitionDateTime="20200102101010")
 
@@ -46,10 +78,10 @@ def test_date_shift_is_whole_days():
             ("AcquisitionDateTime", dataset.AcquisitionDateTime),
         ]:
             shift = original - to_datetime(new_value)
-            if shift.seconds != 0:
-                partial_day_shifts[(seed, keyword)] = shift
+            if shift.seconds != 0 or shift.days not in range(62, 730):
+                unexpected_shifts[(seed, keyword)] = shift
 
-    assert partial_day_shifts == {}
+    assert unexpected_shifts == {}
 
 
 def test_time_without_date_is_unchanged():
@@ -60,7 +92,6 @@ def test_time_without_date_is_unchanged():
     assert dataset.SeriesTime == "100200"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="the StudyDate handler changes StudyTime (ADR-0001)")
 def test_keeping_time_keeps_time():
     dataset = make_dataset(StudyDate="20200102", StudyTime="100000")
 
@@ -69,6 +100,17 @@ def test_keeping_time_keeps_time():
     anonymizer.anonymize(dataset)
 
     assert dataset.StudyTime == "100000"
+
+
+def test_date_without_a_partner_time_keyword_does_not_warn():
+    # There is no "ExpiryTime" in the DICOM dictionary.
+    dataset = make_dataset(ExpiryDate="20200102")
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        Anonymizer(seed="date shift").anonymize(dataset)
+
+    assert dataset.ExpiryDate != "20200102"
 
 
 @pytest.mark.xfail(
