@@ -62,6 +62,24 @@ consistent across objects.
 Additional (even custom) element handlers can be added to the `Anonymizer` via `add_element_handler` to augment
 or override builtin behavior.
 
+### Python API
+
+These names are the supported Python API:
+
+| Module                         | Public names                                                                                                                    |
+|--------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `dicognito`                    | `__version__`                                                                                                                   |
+| `dicognito.anonymizer`         | `Anonymizer`: its constructor, `anonymize`, `describe_actions`, `add_element_handler`, and the read-only property `randomizer`  |
+| `dicognito.element_anonymizer` | `ElementAnonymizer`: the base class for custom element handlers, with `__call__` and `describe_actions`                         |
+| `dicognito.exceptions`         | `TagError`: raised by `ValueKeeper` for a malformed tag name                                                                    |
+| `dicognito.randomizer`         | `Randomizer`: `to_int` and `get_ints_from_ranges`, but not its constructor                                                      |
+| `dicognito.value_keeper`       | `ValueKeeper`: an element handler that keeps an element's value                                                                 |
+
+A custom handler that generates replacement values should derive them from `Anonymizer.randomizer`, so that they are consistent with the values the built-in handlers generate from the same seed.
+
+Everything else is internal and may change in any release.
+The reasoning is recorded in [ADR 9](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0009-public-api-surface.md).
+
 ## Versioning and output stability
 
 Dicognito uses [Intended Effort Versioning](https://jacobtomlinson.dev/effver/) (Macro.Meso.Micro), so a release's number reflects the effort an existing user can expect to spend adopting it.

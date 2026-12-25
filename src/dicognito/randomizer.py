@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import hashlib
-import os
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+__all__ = ["Randomizer"]
+
 
 class Randomizer:
     """Source of hard-to-predict numbers."""
 
-    def __init__(self, seed: str | None):
+    def __init__(self, seed: str) -> None:
         """
         Create a new Randomizer.
 
@@ -25,10 +26,7 @@ class Randomizer:
             given seed and the input value.
 
         """
-        if seed is None:
-            self.seed = str(os.urandom(20))
-        else:
-            self.seed = str(seed)
+        self._seed = seed
 
     def to_int(self, original_value: str) -> int:
         """
@@ -40,7 +38,7 @@ class Randomizer:
             The original value that will ultimately be replaced.
 
         """
-        message = self.seed + original_value
+        message = self._seed + original_value
         encoded = message.encode("utf8")
         digest = hashlib.md5(encoded).digest()  # noqa: S324
         result = 0

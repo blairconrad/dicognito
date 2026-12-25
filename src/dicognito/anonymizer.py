@@ -3,26 +3,29 @@
 from __future__ import annotations
 
 import logging
+import os
 from typing import TYPE_CHECKING
 
 import pydicom
 
-from dicognito.addressanonymizer import AddressAnonymizer
-from dicognito.dataset_updater import DatasetUpdater, DeidentificationMethodUpdater, PatientIdentityRemovedUpdater
-from dicognito.datetimeanonymizer import DateTimeAnonymizer
-from dicognito.equipmentanonymizer import EquipmentAnonymizer
-from dicognito.fixedvalueanonymizer import FixedValueAnonymizer
-from dicognito.idanonymizer import IDAnonymizer
-from dicognito.pnanonymizer import PNAnonymizer
-from dicognito.private_attributes import PrivateAttributeHandler
+from dicognito._addressanonymizer import AddressAnonymizer
+from dicognito._dataset_updater import DatasetUpdater, DeidentificationMethodUpdater, PatientIdentityRemovedUpdater
+from dicognito._datetimeanonymizer import DateTimeAnonymizer
+from dicognito._equipmentanonymizer import EquipmentAnonymizer
+from dicognito._fixedvalueanonymizer import FixedValueAnonymizer
+from dicognito._idanonymizer import IDAnonymizer
+from dicognito._pnanonymizer import PNAnonymizer
+from dicognito._private_attributes import PrivateAttributeHandler
+from dicognito._uianonymizer import UIAnonymizer
+from dicognito._unwantedelements import UnwantedElementsStripper
 from dicognito.randomizer import Randomizer
-from dicognito.uianonymizer import UIAnonymizer
-from dicognito.unwantedelements import UnwantedElementsStripper
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, MutableSequence, Sequence
 
     from dicognito.element_anonymizer import ElementAnonymizer
+
+__all__ = ["Anonymizer"]
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +87,9 @@ class Anonymizer:
         minimum_offset_hours = 62 * 24
         maximum_offset_hours = 730 * 24
 
+        seed = str(os.urandom(20)) if seed is None else str(seed)
         randomizer = Randomizer(seed)
+        self._randomizer = randomizer
 
         date_offset_hours = -(
             randomizer.to_int("date_offset") % (maximum_offset_hours - minimum_offset_hours) + minimum_offset_hours
@@ -106,7 +111,7 @@ class Anonymizer:
                 "ReferringPhysicianTelephoneNumbers",
                 "ResponsibleOrganization",
             ),
-            UIAnonymizer(randomizer),
+            UIAnonymizer(seed),
             PNAnonymizer(randomizer),
             IDAnonymizer(
                 randomizer,
@@ -140,6 +145,11 @@ class Anonymizer:
             DeidentificationMethodUpdater(),
             PatientIdentityRemovedUpdater(),
         ]
+
+    @property
+    def randomizer(self) -> Randomizer:
+        """The randomizer that the built-in handlers use, for custom handlers to derive consistent values from."""
+        return self._randomizer
 
     def anonymize(self, dataset: pydicom.dataset.Dataset) -> None:
         """

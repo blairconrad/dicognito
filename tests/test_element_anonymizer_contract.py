@@ -5,10 +5,10 @@ import pytest
 from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset
 
+from dicognito._idanonymizer import IDAnonymizer
+from dicognito._uianonymizer import UIAnonymizer
 from dicognito.element_anonymizer import ElementAnonymizer
-from dicognito.idanonymizer import IDAnonymizer
 from dicognito.randomizer import Randomizer
-from dicognito.uianonymizer import UIAnonymizer
 
 
 def _handle(anonymizer: ElementAnonymizer, keyword: str, value: object) -> tuple[bool, object]:
@@ -30,14 +30,14 @@ def _handle(anonymizer: ElementAnonymizer, keyword: str, value: object) -> tuple
     ],
 )
 def test_ui_anonymizer_handles_elements_it_leaves_alone(keyword: str, value: str) -> None:
-    handled, new_value = _handle(UIAnonymizer(Randomizer("seed")), keyword, value)
+    handled, new_value = _handle(UIAnonymizer("seed"), keyword, value)
 
     assert handled
     assert new_value == value
 
 
 def test_ui_anonymizer_does_not_handle_other_vrs() -> None:
-    handled, _ = _handle(UIAnonymizer(Randomizer("seed")), "PatientName", "Doe^Jane")
+    handled, _ = _handle(UIAnonymizer("seed"), "PatientName", "Doe^Jane")
 
     assert not handled
 

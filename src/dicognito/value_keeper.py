@@ -8,6 +8,8 @@ import pydicom
 from dicognito.element_anonymizer import ElementAnonymizer
 from dicognito.exceptions import TagError
 
+__all__ = ["ValueKeeper"]
+
 
 class ValueKeeper(ElementAnonymizer):
     """Value keeper - keeps existing values."""

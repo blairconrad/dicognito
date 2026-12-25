@@ -8,8 +8,7 @@ import operator
 import os
 from typing import TYPE_CHECKING
 
-from dicognito.exceptions import FilterError
-from dicognito.pipeline import Filter
+from dicognito._pipeline import Filter
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -17,6 +16,15 @@ if TYPE_CHECKING:
     import pydicom
 
 logger = logging.getLogger(__name__)
+
+
+class FilterError(Exception):
+    """
+    Error raised by a pipeline Filter that cannot process a dataset.
+
+    The message is meant for the user and should say everything they need to know,
+    so the command line reports it without a stack trace.
+    """
 
 
 class Summarize(Filter):

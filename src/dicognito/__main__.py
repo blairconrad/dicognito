@@ -12,10 +12,10 @@ import pydicom
 from pydicom.datadict import keyword_for_tag
 
 from dicognito._config import parse_arguments
+from dicognito._filters import BurnedInAnnotationGuard, FilterError, SaveInPlace, SaveToSOPInstanceUID, Summarize
+from dicognito._pipeline import Pipeline
 from dicognito.anonymizer import Anonymizer
-from dicognito.exceptions import FilterError, TagError
-from dicognito.filters import BurnedInAnnotationGuard, SaveInPlace, SaveToSOPInstanceUID, Summarize
-from dicognito.pipeline import Pipeline
+from dicognito.exceptions import TagError
 from dicognito.value_keeper import ValueKeeper
 
 if TYPE_CHECKING:

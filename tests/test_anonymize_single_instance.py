@@ -7,8 +7,8 @@ import uuid
 import pydicom
 import pytest
 
+from dicognito._pnanonymizer import PNAnonymizer
 from dicognito.anonymizer import Anonymizer
-from dicognito.pnanonymizer import PNAnonymizer
 from dicognito.value_keeper import ValueKeeper
 
 from .data_for_tests import load_dcm, load_minimal_instance, load_test_instance
