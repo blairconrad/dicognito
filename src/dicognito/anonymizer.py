@@ -9,7 +9,12 @@ from typing import TYPE_CHECKING
 import pydicom
 
 from dicognito._addressanonymizer import AddressAnonymizer
-from dicognito._dataset_updater import DatasetUpdater, DeidentificationMethodUpdater, PatientIdentityRemovedUpdater
+from dicognito._dataset_updater import (
+    DatasetUpdater,
+    DeidentificationMethodUpdater,
+    LongitudinalTemporalInformationModifiedUpdater,
+    PatientIdentityRemovedUpdater,
+)
 from dicognito._datetimeanonymizer import DateTimeAnonymizer
 from dicognito._equipmentanonymizer import EquipmentAnonymizer
 from dicognito._fixedvalueanonymizer import FixedValueAnonymizer
@@ -144,6 +149,7 @@ class Anonymizer:
         self._dataset_updaters: Sequence[DatasetUpdater] = [
             DeidentificationMethodUpdater(),
             PatientIdentityRemovedUpdater(),
+            LongitudinalTemporalInformationModifiedUpdater(),
         ]
 
     @property

@@ -76,3 +76,23 @@ class PatientIdentityRemovedUpdater(DatasetUpdater):
     def describe_actions(self) -> Iterator[str]:
         """Describe the actions this anonymizer performs."""
         yield 'Set PatientIdentityRemoved to "YES" if BurnedInAnnotation is "NO"'
+
+
+class LongitudinalTemporalInformationModifiedUpdater(DatasetUpdater):
+    """Updates LongitudinalTemporalInformationModified."""
+
+    def __call__(self, dataset: pydicom.dataset.Dataset) -> None:
+        """
+        Set LongitudinalTemporalInformationModified to MODIFIED.
+
+        Parameters
+        ----------
+        dataset : pydicom.dataset.Dataset
+            The dataset to operate on.
+
+        """
+        dataset.LongitudinalTemporalInformationModified = "MODIFIED"
+
+    def describe_actions(self) -> Iterator[str]:
+        """Describe the actions this anonymizer performs."""
+        yield 'Set LongitudinalTemporalInformationModified to "MODIFIED"'

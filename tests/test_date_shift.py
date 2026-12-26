@@ -4,6 +4,7 @@ import warnings
 import pytest
 from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset, FileMetaDataset
+from pydicom.sequence import Sequence
 
 from dicognito._datetimeanonymizer import DateTimeAnonymizer
 from dicognito.anonymizer import Anonymizer
@@ -113,15 +114,23 @@ def test_date_without_a_partner_time_keyword_does_not_warn():
     assert dataset.ExpiryDate != "20200102"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="LongitudinalTemporalInformationModified is not set when dates are shifted",
-)
-def test_longitudinal_temporal_information_modified_is_set_when_dates_are_shifted():
+@pytest.mark.parametrize("initial", [None, "UNMODIFIED"])
+def test_longitudinal_temporal_information_modified_is_set(initial):
     dataset = make_dataset(StudyDate="20200102")
+    if initial is not None:
+        dataset.LongitudinalTemporalInformationModified = initial
 
     Anonymizer(seed="date shift").anonymize(dataset)
 
-    assert dataset.StudyDate != "20200102"
     assert dataset.get("LongitudinalTemporalInformationModified") == "MODIFIED"
+
+
+def test_longitudinal_temporal_information_modified_is_set_only_at_top_level():
+    item = Dataset()
+    item.StudyDate = "20200102"
+    dataset = make_dataset(ReferencedStudySequence=Sequence([item]))
+
+    Anonymizer(seed="date shift").anonymize(dataset)
+
+    assert dataset.get("LongitudinalTemporalInformationModified") == "MODIFIED"
+    assert "LongitudinalTemporalInformationModified" not in dataset.ReferencedStudySequence[0]

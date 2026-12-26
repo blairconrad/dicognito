@@ -177,6 +177,7 @@ Using the default settings, dicognito will
 * Replace all DT elements with anonymized values that precede the originals
 * Replace all PN elements with anonymized values
 * Replace all UI elements with anonymized values, except values assigned by DICOM and SOP class, transfer syntax and implementation class attributes
+* Set LongitudinalTemporalInformationModified to "MODIFIED"
 * Set PatientIdentityRemoved to "YES" if BurnedInAnnotation is "NO"
 ----
 Logo: Remixed from [Radiology](https://thenounproject.com/search/?q=x-ray&i=1777366)
