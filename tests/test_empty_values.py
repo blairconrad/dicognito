@@ -29,7 +29,7 @@ REMOVED_KEYWORDS = [
 ]
 REMOVED_SEQUENCE_KEYWORDS = ["PatientInsurancePlanCodeSequence", "ReferencedPatientPhotoSequence"]
 
-TESTED_VALUE_REPRESENTATIONS = {"DA", "DT", "PN", "TM", "UI"}
+TESTED_VALUE_REPRESENTATIONS = {"DA", "DT", "PN", "UI"}
 ID_KEYWORDS = [
     "AccessionNumber",
     "AdmissionID",
@@ -114,21 +114,6 @@ def test_empty_component_of_multi_valued_element_stays_empty(keyword):
     assert list(dataset[keyword].value) == ["", anonymized_alone]
 
 
-def test_time_without_date_component_is_unchanged():
-    new_date, new_time = anonymize_study_date_and_time("20200102", "111111")
-    assert new_date != "20200102"
-
-    assert anonymize_study_date_and_time(["", "20200102"], ["101010", "111111"]) == (
-        ["", new_date],
-        ["101010", new_time],
-    )
-    assert anonymize_study_date_and_time(["20200102", ""], ["111111", "101010"]) == (
-        [new_date, ""],
-        [new_time, "101010"],
-    )
-    assert anonymize_study_date_and_time("20200102", ["111111", "101010"]) == (new_date, [new_time, "101010"])
-
-
 @pytest.mark.parametrize("keyword", REMOVED_SEQUENCE_KEYWORDS)
 def test_empty_sequence_of_unwanted_element_is_removed(keyword):
     dataset = anonymize_one_element(keyword, Sequence([]))
@@ -186,12 +171,3 @@ def anonymize_one_element(keyword: str, value: object) -> Dataset:
     setattr(dataset, keyword, value)
     Anonymizer(seed="empty values").anonymize(dataset)
     return dataset
-
-
-def anonymize_study_date_and_time(date: object, time: object) -> tuple[object, object]:
-    dataset = Dataset()
-    dataset.file_meta = FileMetaDataset()
-    dataset.StudyDate = date
-    dataset.StudyTime = time
-    Anonymizer(seed="empty values").anonymize(dataset)
-    return dataset.StudyDate, dataset.StudyTime

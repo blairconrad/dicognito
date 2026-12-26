@@ -7,8 +7,10 @@ Use it to anonymize one or more DICOM files belonging to one or any number of pa
 in their original patients, studies, and series.
 
 Anonymization causes significant elements, such as identifiers, names, and
-addresses, to be replaced by new values. Dates and times will be shifted into the
-past, but their order will remain consistent within and across the files.
+addresses, to be replaced by new values.
+
+Dates are shifted into the past by a whole number of days, so their order and the intervals between them remain consistent within and across the files.
+Times of day are not changed ([ADR 1](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0001-whole-day-date-shift.md) explains why).
 
 The package is [available on pypi](https://pypi.org/project/dicognito/) and can be installed from the command line by typing
 
@@ -174,8 +176,8 @@ Using the default settings, dicognito will
 * Replace all DA elements with anonymized values that precede the originals
 * Replace all DT elements with anonymized values that precede the originals
 * Replace all PN elements with anonymized values
-* Replace all TM elements with anonymized values that precede the originals (only if replacing matching DA element)
 * Replace all UI elements with anonymized values, except values assigned by DICOM and SOP class, transfer syntax and implementation class attributes
+* Set LongitudinalTemporalInformationModified to "MODIFIED"
 * Set PatientIdentityRemoved to "YES" if BurnedInAnnotation is "NO"
 ----
 Logo: Remixed from [Radiology](https://thenounproject.com/search/?q=x-ray&i=1777366)

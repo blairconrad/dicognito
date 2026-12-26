@@ -9,7 +9,12 @@ from typing import TYPE_CHECKING
 import pydicom
 
 from dicognito._addressanonymizer import AddressAnonymizer
-from dicognito._dataset_updater import DatasetUpdater, DeidentificationMethodUpdater, PatientIdentityRemovedUpdater
+from dicognito._dataset_updater import (
+    DatasetUpdater,
+    DeidentificationMethodUpdater,
+    LongitudinalTemporalInformationModifiedUpdater,
+    PatientIdentityRemovedUpdater,
+)
 from dicognito._datetimeanonymizer import DateTimeAnonymizer
 from dicognito._equipmentanonymizer import EquipmentAnonymizer
 from dicognito._fixedvalueanonymizer import FixedValueAnonymizer
@@ -84,15 +89,15 @@ class Anonymizer:
             elements, exactly as it is. By default, private attributes are removed.
 
         """
-        minimum_offset_hours = 62 * 24
-        maximum_offset_hours = 730 * 24
+        minimum_offset_days = 62
+        maximum_offset_days = 730
 
         seed = str(os.urandom(20)) if seed is None else str(seed)
         randomizer = Randomizer(seed)
         self._randomizer = randomizer
 
-        date_offset_hours = -(
-            randomizer.to_int("date_offset") % (maximum_offset_hours - minimum_offset_hours) + minimum_offset_hours
+        date_offset_days = -(
+            randomizer.to_int("date_offset") % (maximum_offset_days - minimum_offset_days) + minimum_offset_days
         )
         address_anonymizer = AddressAnonymizer(randomizer)
 
@@ -138,12 +143,13 @@ class Anonymizer:
             EquipmentAnonymizer(randomizer, address_anonymizer),
             FixedValueAnonymizer("RequestingService", ""),
             FixedValueAnonymizer("CurrentPatientLocation", ""),
-            DateTimeAnonymizer(date_offset_hours),
+            DateTimeAnonymizer(date_offset_days),
         ]
 
         self._dataset_updaters: Sequence[DatasetUpdater] = [
             DeidentificationMethodUpdater(),
             PatientIdentityRemovedUpdater(),
+            LongitudinalTemporalInformationModifiedUpdater(),
         ]
 
     @property
@@ -155,7 +161,7 @@ class Anonymizer:
         """
         Anonymize a dataset in place.
 
-        Replaces all PNs, UIs, dates and times, and
+        Replaces all PNs, UIs, dates, and
         known identifying elements with other values.
 
         Parameters

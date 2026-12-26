@@ -21,6 +21,10 @@
   An empty component of a multi-valued element also stays empty, and no longer causes an error in dates or person names.
 - Derive replacement values with HMAC-SHA-256 instead of MD5 ([#249](https://github.com/blairconrad/dicognito/issues/249))  
   The same seed now produces different names, identifiers, addresses, institution names, and date offsets than in 0.19.x.
+- Shift dates by a whole number of days, and keep times of day ([#256](https://github.com/blairconrad/dicognito/issues/256))  
+  Every date moves to a different value than in 0.19.x, and a given date always moves to the same new date, whether or not it has a time.  
+  TM values, and the time part of DT values, are no longer changed, so TM values with ":" are no longer rewritten without it.
+- Set LongitudinalTemporalInformationModified to "MODIFIED" ([#256](https://github.com/blairconrad/dicognito/issues/256))
 
 ### Changed
 
