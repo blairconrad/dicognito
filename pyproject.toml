@@ -88,6 +88,7 @@ allow_untyped_defs = true
 [tool.pytest.ini_options]
 xfail_strict=true
 filterwarnings = [
+    "error",
     # pydicom 3.0.2 imports ByteString; remove once a release without it is required.
     "ignore:'collections.abc.ByteString' is deprecated:DeprecationWarning:pydicom\\.pixels\\.utils",
 ]
