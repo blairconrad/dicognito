@@ -33,7 +33,7 @@ class PatientIDReplacer(ElementAnonymizer):
         if data_element.keyword != "PatientID":
             return False
         ints = self._randomizer.get_ints_from_ranges(data_element.value, 1000, 1000)
-        data_element.value = f"{self._randomizer.to_int(data_element.value)}-{ints[0]}-{ints[1]}"
+        data_element.value = f"{self._randomizer.to_int(data_element.value) % 10**12}-{ints[0]}-{ints[1]}"
         return True
 
     def describe_actions(self) -> Iterator[str]:
