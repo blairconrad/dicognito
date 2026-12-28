@@ -12,6 +12,8 @@ permissions:
 jobs:
   post-status:
     name: Post effver label status
+    # A label run still awaiting approval when its PR closes fails without its run-name.
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Post whether the pull request has one effver label
