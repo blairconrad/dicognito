@@ -45,9 +45,25 @@ jobs:
           PYTHONUTF8: '1' # on windows, under python 3.11-3.14, duty output emits a ✓, which is unrenderable in cp1252, breaking the test run
         run: uv run --python ${{ matrix.python-version }} duty --capture=none ci
 
+  test-lowest-pydicom:
+
+    name: test ubuntu-latest lowest pydicom
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install uv
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          cache-suffix: lowest-pydicom
+          version: ${{ env.UV_VERSION }}
+      - name: Test
+        run: |
+          PYDICOM_VERSION=$(sed -n 's/^ *"pydicom>=\([^",]*\).*/\1/p' pyproject.toml)
+          uv run --isolated --python ${{ env.MIN_PYTHON_VERSION }} --with "pydicom==$PYDICOM_VERSION" pytest
+
   package:
 
-    needs: test
+    needs: [test, test-lowest-pydicom]
     runs-on: ubuntu-latest
 
     outputs:
