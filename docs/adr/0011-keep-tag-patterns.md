@@ -4,6 +4,14 @@ Status: Accepted
 
 Date: 2026-12-13
 
+> Amended 2026-12-28 by [ADR-0013](0013-rules-and-walker.md):
+>
+> - `ValueKeeper` is replaced by `Rule(Keep(), ...)`.
+>   Every rule accepts the notation, whatever its action.
+> - In a rule that removes, the creator form does not apply to the creator's own element.
+>   In a rule with any other action, that element is kept unchanged.
+> - A sequence that a `--keep` pattern matches is kept whole.
+
 ## Context
 
 `--keep` (and `ValueKeeper`) names one attribute, by keyword or as `gggg,eeee`.

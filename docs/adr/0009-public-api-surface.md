@@ -4,6 +4,14 @@ Status: Accepted
 
 Date: 2026-12-13
 
+> Amended 2026-12-28 by [ADR-0013](0013-rules-and-walker.md):
+>
+> - Rules replace element handlers as the way to extend dicognito, and the table of public names in ADR-0013 replaces the one below.
+> - `ElementAnonymizer`, `ValueKeeper`, `Anonymizer.add_element_handler`, and `Anonymizer.randomizer` are removed, with no deprecated aliases, so the handler contract below no longer applies.
+> - A custom replacer gets the shared randomizer from the context that it is called with.
+> - `TagError` is raised when a rule is created with a selector that is not valid.
+> - The pipeline and its filters are replaced by a loop, which is internal too.
+
 ## Context
 
 ADR-0002 names the Python API as one of three contracts with users, and promises that changes to it are announced.
