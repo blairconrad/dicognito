@@ -1,12 +1,11 @@
 """Retains an element's value."""
 
-import re
 from collections.abc import Iterator
 
 import pydicom
 
+from dicognito._selectors import parse_selector
 from dicognito.element_anonymizer import ElementAnonymizer
-from dicognito.exceptions import TagError
 
 __all__ = ["ValueKeeper"]
 
@@ -27,11 +26,11 @@ class ValueKeeper(ElementAnonymizer):
             of the characters is a hexadecimal digit.
 
         """
-        self._tag: int = self._tag_from_name(tag_name)
+        self._selector = parse_selector(tag_name)
 
     def __call__(
         self,
-        dataset: pydicom.dataset.Dataset,  # noqa: ARG002
+        dataset: pydicom.dataset.Dataset,
         data_element: pydicom.DataElement,
     ) -> bool:
         """
@@ -53,22 +52,8 @@ class ValueKeeper(ElementAnonymizer):
         for another anonymizer.
 
         """
-        return (data_element.tag == self._tag and True) or False
+        return self._selector.matches(dataset, data_element)
 
     def describe_actions(self) -> Iterator[str]:
         """Describe the actions this anonymizer performs."""
-        tag_name = pydicom.datadict.keyword_for_tag(self._tag)
-        if not tag_name:
-            group = self._tag >> 16
-            elem = self._tag & 0xFFFF
-            tag_name = f"{group:04X},{elem:04X}"
-        yield f"Keep {tag_name} values"
-
-    def _tag_from_name(self, tag_name: str) -> int:
-        match = re.fullmatch("([0-9A-F]{4}),([0-9A-F]{4})", tag_name)
-        if match:
-            return int(match.group(1) + match.group(2), base=16)
-        try:
-            return pydicom.datadict.keyword_dict[tag_name]
-        except KeyError:
-            raise TagError(tag_name) from None
+        yield f"Keep {self._selector} values"
