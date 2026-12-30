@@ -4,6 +4,14 @@ Status: Accepted
 
 Date: 2026-12-05
 
+> Amended 2026-12-28 by [ADR-0013](0013-rules-and-walker.md):
+>
+> - A kept private sequence is kept whole.
+>   The standard attributes in its items are not anonymized, and private attributes in its items are kept whichever creator they belong to.
+>   The rule below that the keep list applies inside every sequence item still holds for every other sequence.
+> - `Anonymizer` no longer has an argument that matches `--keep-private`.
+>   In Python, `Rule(Keep(), PRIVATE)` keeps every private attribute, and `Rule(Keep(), "xxxx,{NAME}xx")` keeps one creator's.
+
 ## Context
 
 dicognito keeps private attributes. A private attribute can carry anything its vendor chose to put there, including patient names, identifiers, dates, accession numbers and free text, and dicognito knows nothing about the meaning of any of them. A file that has been through dicognito can therefore still identify its patient, while its `DeidentificationMethod` says it has been anonymized.

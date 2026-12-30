@@ -6,6 +6,11 @@ Date: 2026-12-20
 
 Amends [ADR-0007](0007-start-from-basic-with-named-accommodations.md).
 
+> Amended 2026-12-28 by [ADR-0013](0013-rules-and-walker.md):
+>
+> - `--remove` is not added in the same release.
+>   A user who does not want the retained patient characteristics can remove them with a rule in Python, such as `Rule(Remove(), "PatientAge", "PatientWeight")`, and the README's warning says so.
+
 ## Context
 
 ADR-0007 defines the default as PS3.15 Basic plus a list of accommodations, and says that anything it does not list follows Basic.
