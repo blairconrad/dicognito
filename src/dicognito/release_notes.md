@@ -40,6 +40,7 @@
 - Support Python 3.15 ([#187](https://github.com/blairconrad/dicognito/issues/187))
 - Warn (via logging) when anonymizing a file that dicognito has already anonymized, and anonymize it anyway ([#224](https://github.com/blairconrad/dicognito/issues/224))
 - Add `Anonymizer.randomizer`, so custom element handlers can generate values consistently with the built-in ones ([#247](https://github.com/blairconrad/dicognito/issues/247))
+- Accept lower-case hex digits and enclosing parentheses in a tag given to `--keep`, such as `(0020,000e)` ([#240](https://github.com/blairconrad/dicognito/issues/240))
 
 ### Fixed
 

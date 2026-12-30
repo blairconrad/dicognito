@@ -32,7 +32,8 @@ class TagPattern:
 
 def parse_selector(text: str) -> TagPattern:
     """Parse a keyword or a tag, or raise TagError."""
-    match = re.fullmatch("([0-9A-F]{4}),([0-9A-F]{4})", text)
+    tag = "([0-9A-Fa-f]{4}),([0-9A-Fa-f]{4})"
+    match = re.fullmatch(tag, text) or re.fullmatch(rf"\({tag}\)", text)
     if match:
         return TagPattern(int(match[1] + match[2], 16))
     try:
