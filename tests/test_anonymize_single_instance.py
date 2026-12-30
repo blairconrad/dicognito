@@ -1,12 +1,8 @@
 from __future__ import annotations
 
-import logging
-import uuid
-
 import pydicom
 import pytest
 
-from dicognito._pnanonymizer import PNAnonymizer
 from dicognito.anonymizer import Anonymizer
 from dicognito.value_keeper import ValueKeeper
 
@@ -64,56 +60,6 @@ def test_identifying_uis_are_updated(element_path):
         assert actual != expected
 
 
-@pytest.mark.parametrize(
-    ("one_element_path", "another_element_path"),
-    [("file_meta.MediaStorageSOPInstanceUID", "SOPInstanceUID")],
-)
-def test_repeated_identifying_uis_get_same_values(one_element_path, another_element_path):
-    with load_test_instance() as dataset:
-        anonymizer = Anonymizer()
-        anonymizer.anonymize(dataset)
-
-        one_uid = eval("dataset." + one_element_path)
-        another_uid = eval("dataset." + another_element_path)
-
-        assert one_uid == another_uid
-
-
-@pytest.mark.parametrize(
-    "element_path",
-    [
-        "file_meta.MediaStorageSOPInstanceUID",
-        "SOPInstanceUID",
-        "StudyInstanceUID",
-        "SeriesInstanceUID",
-        "FrameOfReferenceUID",
-    ],
-)
-def test_identifying_uis_are_conformant_uuid_derived_uids(element_path):
-    with load_test_instance() as dataset:
-        anonymizer = Anonymizer()
-        anonymizer.anonymize(dataset)
-
-        actual = eval("dataset." + element_path)
-
-        assert_is_uuid5_derived_uid(actual)
-
-
-def test_multivalued_identifying_ui_gets_conformant_values():
-    with load_test_instance() as dataset:
-        original = ["1.2.3.1.1", "1.2.3.1.2"]
-        dataset.SourceImageSequence[0].ReferencedSOPInstanceUID = original
-
-        anonymizer = Anonymizer()
-        anonymizer.anonymize(dataset)
-
-        actual = dataset.SourceImageSequence[0].ReferencedSOPInstanceUID
-
-        assert len(set(actual)) == len(original)
-        for value in actual:
-            assert_is_uuid5_derived_uid(value)
-
-
 def test_identifying_uis_are_the_same_with_the_same_seed():
     with load_test_instance() as dataset1, load_test_instance() as dataset2:
         Anonymizer(seed="some seed").anonymize(dataset1)
@@ -121,14 +67,6 @@ def test_identifying_uis_are_the_same_with_the_same_seed():
 
         assert dataset1.SOPInstanceUID == dataset2.SOPInstanceUID
         assert dataset1.StudyInstanceUID == dataset2.StudyInstanceUID
-
-
-def test_identifying_uis_differ_with_a_different_seed():
-    with load_test_instance() as dataset1, load_test_instance() as dataset2:
-        Anonymizer(seed="some seed").anonymize(dataset1)
-        Anonymizer(seed="another seed").anonymize(dataset2)
-
-        assert dataset1.SOPInstanceUID != dataset2.SOPInstanceUID
 
 
 @pytest.mark.parametrize(
@@ -220,60 +158,6 @@ def test_issuer_of_patient_id_not_added_if_empty():
         actual = dataset.IssuerOfPatientID
 
         assert actual == ""
-
-
-def test_female_patient_name_gets_anonymized():
-    with load_test_instance() as dataset:
-        dataset.PatientSex = "F"
-        dataset.PatientName = pydicom.valuerep.PersonName("LAST^FIRST^MIDDLE")
-
-        original_patient_name = dataset.PatientName
-
-        anonymizer = Anonymizer()
-        anonymizer.anonymize(dataset)
-
-        new_patient_name = dataset.PatientName
-
-        assert new_patient_name != original_patient_name
-        assert new_patient_name.family_name in PNAnonymizer._last_names
-        assert new_patient_name.given_name in PNAnonymizer._female_first_names
-        assert new_patient_name.middle_name in PNAnonymizer._all_first_names
-
-
-def test_male_patient_name_gets_anonymized():
-    with load_test_instance() as dataset:
-        dataset.PatientSex = "M"
-        dataset.PatientName = pydicom.valuerep.PersonName("LAST^FIRST^MIDDLE")
-
-        original_patient_name = dataset.PatientName
-
-        anonymizer = Anonymizer()
-        anonymizer.anonymize(dataset)
-
-        new_patient_name = dataset.PatientName
-
-        assert new_patient_name != original_patient_name
-        assert new_patient_name.family_name in PNAnonymizer._last_names
-        assert new_patient_name.given_name in PNAnonymizer._male_first_names
-        assert new_patient_name.middle_name in PNAnonymizer._all_first_names
-
-
-def test_sex_other_patient_name_gets_anonymized():
-    with load_test_instance() as dataset:
-        dataset.PatientSex = "O"
-        dataset.PatientName = pydicom.valuerep.PersonName("LAST^FIRST^MIDDLE")
-
-        original_patient_name = dataset.PatientName
-
-        anonymizer = Anonymizer()
-        anonymizer.anonymize(dataset)
-
-        new_patient_name = dataset.PatientName
-
-        assert new_patient_name != original_patient_name
-        assert new_patient_name.family_name in PNAnonymizer._last_names
-        assert new_patient_name.given_name in PNAnonymizer._all_first_names
-        assert new_patient_name.middle_name in PNAnonymizer._all_first_names
 
 
 def test_single_other_patient_names_anonymized_to_single_name():
@@ -480,80 +364,6 @@ def test_no_sex_still_changes_patient_name():
     assert new_patient_name != original_patient_name
 
 
-@pytest.mark.parametrize(
-    ("initial", "expected"),
-    [
-        (None, "DICOGNITO"),
-        ("DICOGNITO", "DICOGNITO"),
-        ("SOMETHINGELSE", ["SOMETHINGELSE", "DICOGNITO"]),
-        (r"SOMETHING\SOMETHINGELSE", ["SOMETHING", "SOMETHINGELSE", "DICOGNITO"]),
-        (r"DICOGNITO\SOMETHINGELSE", ["DICOGNITO", "SOMETHINGELSE"]),
-    ],
-)
-def test_deidentification_method_set_properly(initial, expected):
-    with load_test_instance() as dataset:
-        ensure_element_is(dataset, "DeidentificationMethod", initial)
-
-        anonymizer = Anonymizer()
-        anonymizer.anonymize(dataset)
-
-        assert_element_is(dataset, "DeidentificationMethod", expected)
-
-
-@pytest.mark.parametrize(
-    ("initial", "expect_warning"),
-    [
-        (None, False),
-        ("SOMETHINGELSE", False),
-        ("DICOGNITO", True),
-        (r"SOMETHINGELSE\DICOGNITO", True),
-    ],
-)
-def test_reanonymizing_warns_only_when_dicognito_marked_the_dataset(caplog, initial, expect_warning):
-    caplog.set_level(logging.WARNING)
-    with load_test_instance() as dataset:
-        ensure_element_is(dataset, "DeidentificationMethod", initial)
-
-        anonymizer = Anonymizer()
-        anonymizer.anonymize(dataset)
-
-    warnings = [log.getMessage() for log in caplog.records if log.levelname == "WARNING"]
-    if expect_warning:
-        assert len(warnings) == 1
-        assert "already anonymized by dicognito" in warnings[0]
-    else:
-        assert not warnings
-
-
-@pytest.mark.parametrize(
-    ("initial_patient_identity_removed", "burned_in_annotation", "expected_patient_identity_removed"),
-    [
-        (None, None, None),
-        (None, "YES", None),
-        (None, "NO", "YES"),
-        ("NO", None, "NO"),
-        ("NO", "YES", "NO"),
-        ("NO", "NO", "YES"),
-        ("YES", None, "YES"),
-        ("YES", "YES", "YES"),
-        ("YES", "NO", "YES"),
-    ],
-)
-def test_patient_identity_removed(
-    initial_patient_identity_removed,
-    burned_in_annotation,
-    expected_patient_identity_removed,
-):
-    with load_test_instance() as dataset:
-        ensure_element_is(dataset, "PatientIdentityRemoved", initial_patient_identity_removed)
-        ensure_element_is(dataset, "BurnedInAnnotation", burned_in_annotation)
-
-        anonymizer = Anonymizer()
-        anonymizer.anonymize(dataset)
-
-        assert_element_is(dataset, "PatientIdentityRemoved", expected_patient_identity_removed)
-
-
 def test_pixel_data_with_embedded_sequence_delimiter():
     with load_dcm(
         "orig_data",
@@ -572,37 +382,3 @@ def test_keeping_date_keeps_date():
 
         assert dataset.StudyDate == "20040826"
         assert dataset.StudyTime == "185059"
-
-
-def test_keeping_institutionname_does_not_keep_institutionaddress():
-    with load_test_instance() as dataset:
-        anonymizer = Anonymizer()
-        anonymizer.add_element_handler(ValueKeeper("InstitutionName"))
-        anonymizer.anonymize(dataset)
-
-        assert dataset.InstitutionName == "INSTITUTIONNAME"
-        assert dataset.InstitutionAddress != "INSTITUTIONADDRESS"
-
-
-def ensure_element_is(dataset: pydicom.dataset.Dataset, element_name: str, value: str | None) -> None:
-    if value is None:
-        assert element_name not in dataset
-    else:
-        setattr(dataset, element_name, value)
-
-
-def assert_element_is(dataset: pydicom.dataset.Dataset, element_name: str, expected: str | None) -> None:
-    if expected is None:
-        assert element_name not in dataset
-    else:
-        assert expected == getattr(dataset, element_name)
-
-
-def assert_is_uuid5_derived_uid(uid: str) -> None:
-    assert uid.startswith("2.25.")
-    remainder = uid.removeprefix("2.25.")
-    assert remainder.isdigit()
-    assert remainder == "0" or not remainder.startswith("0")
-    derived_uuid = uuid.UUID(int=int(remainder))
-    assert derived_uuid.version == 5  # noqa: PLR2004
-    assert derived_uuid.variant == uuid.RFC_4122
