@@ -20,10 +20,12 @@ class ValueKeeper(ElementAnonymizer):
         Parameters
         ----------
         tag_name : str
-            A string that identifies the DICOM element to preserve.
-            Must be the well-known name of a DICOM element or must represent
-            a numeric DICOM tag and be in the form "stuv,wxyz" where each
-            of the characters is a hexadecimal digit.
+            A string that identifies the DICOM elements to preserve.
+            Must be the well-known name of a DICOM element or a tag in the
+            form "gggg,eeee", where each character is a hexadecimal digit or
+            "x" to match any digit (for example, "0010,0020" or "60xx,3000").
+            Only the tag is matched, so a private tag is preserved whichever
+            private creator it belongs to.
 
         """
         self._selector = parse_selector(tag_name)
@@ -43,7 +45,7 @@ class ValueKeeper(ElementAnonymizer):
 
         data_element : pydicom.dataset.DataElement
             The current element. Will be kept if its tag
-            is the same as that for the tag referenced when
+            matches the name or tag given when
             creating this "anonymizer".
 
         Returns

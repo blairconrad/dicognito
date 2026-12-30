@@ -41,6 +41,29 @@ dicognito --in-place *.dcm
 ```
 Get more help via `dicognito --help`.
 
+### Keeping original values
+
+Use `--keep` to keep the original value of an attribute, named by its keyword or its tag.
+In a tag, each `x` matches any hexadecimal digit, so one option can keep a range of tags.
+Give the option more than once to keep everything that any of them matches.
+
+```bash
+# Keep the study date and the patient ID.
+dicognito --keep StudyDate --keep 0010,0020 -o out-dir .
+
+# Keep Overlay Data in every overlay group (6000,3000, 6002,3000, and so on).
+dicognito --keep 60xx,3000 -o out-dir .
+```
+
+Kept values are not anonymized, so you are responsible for what they contain.
+A short pattern can match a lot: `0010,xxxx` matches every patient attribute, and `xxxx,xxxx` keeps everything except the attributes that dicognito sets to record the anonymization, such as DeidentificationMethod.
+
+Only the tag is matched, at every level of a file, including inside sequences.
+A private tag or pattern, such as `0029,10xx`, therefore keeps whatever has a matching tag in each file, whichever private creator it belongs to.
+It does not keep the private creator element, which needs its own `--keep`, such as `--keep 0029,0010`.
+
+From Python, `ValueKeeper` accepts the same names, tags, and patterns.
+
 ## Anonymizing from within Python
 
 To anonymize a bunch of DICOM objects from within a Python program, import the objects using
