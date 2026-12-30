@@ -49,6 +49,7 @@
 - Fails to shift date/time values with a UTC offset suffix ([#211](https://github.com/blairconrad/dicognito/issues/211))
 - Silently skips DICOM files that have no preamble, leaving them unanonymized ([#217](https://github.com/blairconrad/dicognito/issues/217))
 - `--output-directory` silently overwrites an output file when two objects have the same SOP Instance UID; the second object now fails instead ([#225](https://github.com/blairconrad/dicognito/issues/225))
+- `ValueKeeper("6000,3000")` is described as keeping OverlayData, although it keeps only one of the overlay groups; such a tag is now described as `6000,3000` ([#240](https://github.com/blairconrad/dicognito/issues/240))
 
 ### Additional Items
 

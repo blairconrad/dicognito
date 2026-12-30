@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from pydicom.datadict import keyword_dict, keyword_for_tag
+from pydicom.datadict import dictionary_has_tag, keyword_dict, keyword_for_tag
 
 from dicognito.exceptions import TagError
 
@@ -30,7 +30,8 @@ class TagPattern:
 
     def __str__(self) -> str:
         """Return the keyword of a single tag that has one, or else the tag or pattern, such as "7FEx,0010"."""
-        if self.mask == _EXACT and (keyword := keyword_for_tag(self.value)):
+        # keyword_for_tag also knows repeating groups, whose keyword names many tags, but dictionary_has_tag doesn't.
+        if self.mask == _EXACT and dictionary_has_tag(self.value) and (keyword := keyword_for_tag(self.value)):
             return keyword
         digits = "".join(
             digit if mask_digit == "F" else "x"

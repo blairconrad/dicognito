@@ -111,3 +111,8 @@ def test_pattern_is_described_in_its_normal_form(pattern: str, normal_form: str)
     anonymizer.add_element_handler(ValueKeeper(pattern))
 
     assert f"* Keep {normal_form} values" in anonymizer.describe_actions().splitlines()
+
+
+@pytest.mark.parametrize("tag", ["6000,3000", "6002,3000", "5000,3000"])
+def test_one_tag_of_a_repeating_group_is_described_by_its_tag(tag: str) -> None:
+    assert list(ValueKeeper(tag).describe_actions()) == [f"Keep {tag} values"]
