@@ -1,4 +1,5 @@
 import shutil
+import uuid
 import warnings
 from pathlib import Path
 
@@ -9,6 +10,8 @@ from pydicom.sequence import Sequence
 
 from dicognito.__main__ import main
 from dicognito.anonymizer import Anonymizer
+
+from .data_for_tests import load_test_instance
 
 
 def make_dataset(**elements: object) -> Dataset:
@@ -190,3 +193,71 @@ def test_reference_to_image_matches_new_image_sop_instance_uid(order: str) -> No
     referenced_image = presentation_state.ReferencedSeriesSequence[0].ReferencedImageSequence[0]
     assert image.SOPInstanceUID != "1.2.3.4.5.6.7"
     assert referenced_image.ReferencedSOPInstanceUID == image.SOPInstanceUID
+
+
+@pytest.mark.parametrize(
+    ("one_element_path", "another_element_path"),
+    [("file_meta.MediaStorageSOPInstanceUID", "SOPInstanceUID")],
+)
+def test_repeated_identifying_uis_get_same_values(one_element_path, another_element_path):
+    with load_test_instance() as dataset:
+        anonymizer = Anonymizer()
+        anonymizer.anonymize(dataset)
+
+        one_uid = eval("dataset." + one_element_path)
+        another_uid = eval("dataset." + another_element_path)
+
+        assert one_uid == another_uid
+
+
+@pytest.mark.parametrize(
+    "element_path",
+    [
+        "file_meta.MediaStorageSOPInstanceUID",
+        "SOPInstanceUID",
+        "StudyInstanceUID",
+        "SeriesInstanceUID",
+        "FrameOfReferenceUID",
+    ],
+)
+def test_identifying_uis_are_conformant_uuid_derived_uids(element_path):
+    with load_test_instance() as dataset:
+        anonymizer = Anonymizer()
+        anonymizer.anonymize(dataset)
+
+        actual = eval("dataset." + element_path)
+
+        assert_is_uuid5_derived_uid(actual)
+
+
+def test_multivalued_identifying_ui_gets_conformant_values():
+    with load_test_instance() as dataset:
+        original = ["1.2.3.1.1", "1.2.3.1.2"]
+        dataset.SourceImageSequence[0].ReferencedSOPInstanceUID = original
+
+        anonymizer = Anonymizer()
+        anonymizer.anonymize(dataset)
+
+        actual = dataset.SourceImageSequence[0].ReferencedSOPInstanceUID
+
+        assert len(set(actual)) == len(original)
+        for value in actual:
+            assert_is_uuid5_derived_uid(value)
+
+
+def test_identifying_uis_differ_with_a_different_seed():
+    with load_test_instance() as dataset1, load_test_instance() as dataset2:
+        Anonymizer(seed="some seed").anonymize(dataset1)
+        Anonymizer(seed="another seed").anonymize(dataset2)
+
+        assert dataset1.SOPInstanceUID != dataset2.SOPInstanceUID
+
+
+def assert_is_uuid5_derived_uid(uid: str) -> None:
+    assert uid.startswith("2.25.")
+    remainder = uid.removeprefix("2.25.")
+    assert remainder.isdigit()
+    assert remainder == "0" or not remainder.startswith("0")
+    derived_uuid = uuid.UUID(int=int(remainder))
+    assert derived_uuid.version == 5  # noqa: PLR2004
+    assert derived_uuid.variant == uuid.RFC_4122
