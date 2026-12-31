@@ -34,9 +34,10 @@ For example, `uv run duty fix` applies ruff fixes and formats the code, and `uv 
 
 ## Updating the expected anonymization output
 
-Two tests compare anonymization output with committed expected files.
+Three tests compare what dicognito does with committed expected files.
 `tests/test_seeded_output.py` anonymizes a rich dataset with a fixed seed and compares the result with `tests/seeded_output.expected.json`, which lists every element of the input and output with what anonymization did to it (changed, emptied, removed, added or kept) and its resulting value.
 `tests/test_ps315_output.py` anonymizes a minimal dataset for each attribute of DICOM PS3.15 Table E.1-1 (listed in `tests/ps315_table_2024b.json`, a pinned copy of the DICOM 2024b table that the test never downloads), once with a populated value and once with an empty one, and compares the actions and values with `tests/ps315_output.expected.json`, which has one line per attribute.
+`tests/test_ps315_differences.py` compares the default's rules with the same table, and lists in `tests/ps315_differences.expected.json` the attributes that the default does not handle as the Basic Profile does.
 
 When the output differs, the test writes it to a matching `.actual.json` file (for example `tests/seeded_output.actual.json`, ignored by git) and fails.
 Compare the two files, for example with `code --diff tests/seeded_output.expected.json tests/seeded_output.actual.json`, and copy the intended changes into the `.expected.json` file, or run `uv run duty accept-output` to copy every `.actual.json` over its `.expected.json` if every change is intended.
