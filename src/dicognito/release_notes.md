@@ -50,6 +50,9 @@
 - Silently skips DICOM files that have no preamble, leaving them unanonymized ([#217](https://github.com/blairconrad/dicognito/issues/217))
 - `--output-directory` silently overwrites an output file when two objects have the same SOP Instance UID; the second object now fails instead ([#225](https://github.com/blairconrad/dicognito/issues/225))
 - `ValueKeeper("6000,3000")` is described as keeping OverlayData, although it keeps only one of the overlay groups; such a tag is now described as `6000,3000` ([#240](https://github.com/blairconrad/dicognito/issues/240))
+- Fails to anonymize an object with more than one value in InstitutionName, PatientAddress, RegionOfResidence, or CountryOfResidence ([#282](https://github.com/blairconrad/dicognito/issues/282))  
+  Each value is now replaced. In IssuerOfPatientID and InstitutionalDepartmentName too, each value is replaced, where one value used to replace them all.
+- An identifier, address, or other attribute that dicognito handles by name is replaced according to its value representation when a file gives it an unexpected one, such as PN for PatientID; it is now always handled by name ([#282](https://github.com/blairconrad/dicognito/issues/282))
 
 ### Additional Items
 

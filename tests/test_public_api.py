@@ -62,13 +62,16 @@ def test_randomizer_property_is_read_only():
         Anonymizer().randomizer = Randomizer("seed")  # type: ignore[misc]
 
 
-def test_built_in_handlers_share_the_randomizer_property():
+def test_built_in_replacers_derive_values_from_the_randomizer_property():
     anonymizer = Anonymizer()
+    dataset = Dataset()
+    dataset.ensure_file_meta()
+    dataset.PatientAddress = "1 MAIN STREET"
 
-    randomizers = [handler.randomizer for handler in anonymizer._element_handlers if hasattr(handler, "randomizer")]
+    anonymizer.anonymize(dataset)
 
-    assert randomizers
-    assert all(randomizer is anonymizer.randomizer for randomizer in randomizers)
+    street_number = anonymizer.randomizer.get_ints_from_ranges("1 MAIN STREET", 1000)[0] + 1
+    assert dataset.PatientAddress.split()[0] == str(street_number)
 
 
 def test_custom_handler_generates_the_same_values_for_the_same_seed():

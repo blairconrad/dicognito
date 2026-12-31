@@ -8,21 +8,16 @@ from typing import TYPE_CHECKING
 
 import pydicom
 
-from dicognito._addressanonymizer import AddressAnonymizer
 from dicognito._dataset_updater import (
     DatasetUpdater,
     DeidentificationMethodUpdater,
     LongitudinalTemporalInformationModifiedUpdater,
     PatientIdentityRemovedUpdater,
 )
-from dicognito._datetimeanonymizer import DateTimeAnonymizer
-from dicognito._equipmentanonymizer import EquipmentAnonymizer
-from dicognito._fixedvalueanonymizer import FixedValueAnonymizer
-from dicognito._idanonymizer import IDAnonymizer
-from dicognito._pnanonymizer import PNAnonymizer
-from dicognito._private_attributes import PrivateAttributeHandler
-from dicognito._uianonymizer import UIAnonymizer
-from dicognito._unwantedelements import UnwantedElementsStripper
+from dicognito._default_rules import ReplaceActions, default_rules
+from dicognito._rules import Keep, Rule, RuleList
+from dicognito._selectors import PRIVATE
+from dicognito._walker import Walker
 from dicognito.randomizer import Randomizer
 
 if TYPE_CHECKING:
@@ -89,62 +84,15 @@ class Anonymizer:
             elements, exactly as it is. By default, private attributes are removed.
 
         """
-        minimum_offset_days = 62
-        maximum_offset_days = 730
-
         seed = str(os.urandom(20)) if seed is None else str(seed)
-        randomizer = Randomizer(seed)
-        self._randomizer = randomizer
+        self._randomizer = Randomizer(seed)
 
-        date_offset_days = -(
-            randomizer.to_int("date_offset") % (maximum_offset_days - minimum_offset_days) + minimum_offset_days
+        self._element_handlers: MutableSequence[ElementAnonymizer] = []
+        self._user_rules = [Rule(Keep(), PRIVATE)] if keep_private else []
+        self._default_rules = default_rules(ReplaceActions(self._randomizer, seed, id_prefix, id_suffix))
+        self._walker = Walker(
+            self._randomizer, self._element_handlers, RuleList(self._user_rules), RuleList(self._default_rules)
         )
-        address_anonymizer = AddressAnonymizer(randomizer)
-
-        self._element_handlers: MutableSequence[ElementAnonymizer] = [
-            PrivateAttributeHandler(keep=keep_private),
-            UnwantedElementsStripper(
-                "BranchOfService",
-                "Occupation",
-                "MedicalRecordLocator",
-                "MilitaryRank",
-                "PatientInsurancePlanCodeSequence",
-                "PatientReligiousPreference",
-                "PatientTelecomInformation",
-                "PatientTelephoneNumbers",
-                "ReferencedPatientPhotoSequence",
-                "ReferringPhysicianTelephoneNumbers",
-                "ResponsibleOrganization",
-            ),
-            UIAnonymizer(seed),
-            PNAnonymizer(randomizer),
-            IDAnonymizer(
-                randomizer,
-                id_prefix,
-                id_suffix,
-                "AccessionNumber",
-                "AdmissionID",
-                "OtherPatientIDs",
-                "FillerOrderNumberImagingServiceRequest",
-                "FillerOrderNumberImagingServiceRequestRetired",
-                "FillerOrderNumberProcedure",
-                "PatientID",
-                "PerformedProcedureStepID",
-                "PlacerOrderNumberImagingServiceRequest",
-                "PlacerOrderNumberImagingServiceRequestRetired",
-                "PlacerOrderNumberProcedure",
-                "RequestedProcedureID",
-                "ScheduledProcedureStepID",
-                "ServiceEpisodeID",
-                "StationName",
-                "StudyID",
-            ),
-            address_anonymizer,
-            EquipmentAnonymizer(randomizer, address_anonymizer),
-            FixedValueAnonymizer("RequestingService", ""),
-            FixedValueAnonymizer("CurrentPatientLocation", ""),
-            DateTimeAnonymizer(date_offset_days),
-        ]
 
         self._dataset_updaters: Sequence[DatasetUpdater] = [
             DeidentificationMethodUpdater(),
@@ -154,7 +102,7 @@ class Anonymizer:
 
     @property
     def randomizer(self) -> Randomizer:
-        """The randomizer that the built-in handlers use, for custom handlers to derive consistent values from."""
+        """The randomizer that the built-in replacers use, for custom handlers to derive consistent values from."""
         return self._randomizer
 
     def anonymize(self, dataset: pydicom.dataset.Dataset) -> None:
@@ -176,8 +124,8 @@ class Anonymizer:
                 "%s was already anonymized by dicognito. Anonymizing it again.",
                 filename if isinstance(filename, str) else "Dataset",
             )
-        dataset.file_meta.walk(self._anonymize_element)
-        dataset.walk(self._anonymize_element)
+        self._walker.walk(dataset.file_meta)
+        self._walker.walk(dataset)
         for updater in self._dataset_updaters:
             updater(dataset)
 
@@ -187,6 +135,7 @@ class Anonymizer:
         def actions() -> Iterator[str]:
             for handler in self._element_handlers:
                 yield from handler.describe_actions()
+            yield from RuleList([*self._user_rules, *self._default_rules]).describe()
             for updater in self._dataset_updaters:
                 yield from updater.describe_actions()
 
@@ -196,7 +145,7 @@ class Anonymizer:
         """
         Add a new element handler to the beginning of registered handlers.
 
-        The new handler will be invoked before any previously-added (or default) handlers.
+        The new handler will be invoked before any previously-added handlers, and before the default's rules.
 
         Parameters
         ----------
@@ -205,11 +154,6 @@ class Anonymizer:
 
         """
         self._element_handlers.insert(0, handler)
-
-    def _anonymize_element(self, dataset: pydicom.dataset.Dataset, data_element: pydicom.dataelem.DataElement) -> None:
-        for handler in self._element_handlers:
-            if handler(dataset, data_element):
-                return
 
 
 def _was_anonymized_by_dicognito(dataset: pydicom.dataset.Dataset) -> bool:

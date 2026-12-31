@@ -148,7 +148,7 @@ def test_every_keyword_the_anonymizer_acts_on_is_tested_for_empty_values():
     described_value_representations = set(re.findall(r"^\* Replace all (\w+) elements", description, re.MULTILINE))
     described_keywords = {
         match.group(1)
-        for match in re.finditer(r"^\* (?:Remove|Replace) (\w+)", description, re.MULTILINE)
+        for match in re.finditer(r"^\* (?:Empty|Remove|Replace) (\w+)", description, re.MULTILINE)
         if pydicom.datadict.tag_for_keyword(match.group(1)) is not None
     }
     tested_keywords = {

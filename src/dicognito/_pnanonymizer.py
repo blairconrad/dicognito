@@ -53,16 +53,17 @@ class PNAnonymizer(ElementAnonymizer):
 
         patient_sex = dataset.get("PatientSex")
         if isinstance(data_element.value, pydicom.multival.MultiValue):
-            data_element.value = [self._new_pn(patient_sex, original_name) for original_name in data_element.value]
+            data_element.value = [self.new_pn(patient_sex, original_name) for original_name in data_element.value]
         else:
-            data_element.value = self._new_pn(patient_sex, data_element.value)
+            data_element.value = self.new_pn(patient_sex, data_element.value)
         return True
 
     def describe_actions(self) -> Iterator[str]:
         """Describe the actions this anonymizer performs."""
         yield "Replace all PN elements with anonymized values"
 
-    def _new_pn(self, sex: str | None, original_value: str) -> str:
+    def new_pn(self, sex: str | None, original_value: str) -> str:
+        """Generate a new name based on an original value and the patient's sex."""
         if not original_value:
             return original_value
 
