@@ -158,6 +158,9 @@ Dependabot and Renovate read the middle number as a SemVer minor release. If you
 ## Exactly what does dicognito do?
 Using the default settings, dicognito will
 * Add "DICOGNITO" to DeidentificationMethod
+* Empty CurrentPatientLocation
+* Empty RequestingService
+* Keep SOP class, transfer syntax, and implementation class UIDs unchanged: AffectedSOPClassUID, RequestedSOPClassUID, MediaStorageSOPClassUID, TransferSyntaxUID, ImplementationClassUID, RTVCommunicationSOPClassUID, ReferencedSOPClassUIDInFile, ReferencedTransferSyntaxUIDInFile, ReferencedRelatedGeneralSOPClassUIDInFile, SOPClassUID, RelatedGeneralSOPClassUID, OriginalSpecializedSOPClassUID, SOPClassesInStudy, StoredInstanceTransferSyntaxUID, ReferencedSOPClassUID, SOPClassesSupported, AvailableTransferSyntaxUID, FlowTransferSyntaxUID, MACCalculationTransferSyntaxUID, EncryptedContentTransferSyntaxUID, PertinentSOPClassesInStudy, PertinentSOPClassesInSeries
 * Remove BranchOfService
 * Remove MedicalRecordLocator
 * Remove MilitaryRank
@@ -173,7 +176,6 @@ Using the default settings, dicognito will
 * Replace AccessionNumber with anonymized values
 * Replace AdmissionID with anonymized values
 * Replace CountryOfResidence with anonymized values
-* Replace CurrentPatientLocation with ""
 * Replace FillerOrderNumberImagingServiceRequest with anonymized values
 * Replace FillerOrderNumberImagingServiceRequestRetired with anonymized values
 * Replace FillerOrderNumberProcedure with anonymized values
@@ -191,7 +193,6 @@ Using the default settings, dicognito will
 * Replace ReferringPhysicianAddress with anonymized values
 * Replace RegionOfResidence with anonymized values
 * Replace RequestedProcedureID with anonymized values
-* Replace RequestingService with ""
 * Replace ScheduledProcedureStepID with anonymized values
 * Replace ServiceEpisodeID with anonymized values
 * Replace StationName with anonymized values
@@ -199,7 +200,7 @@ Using the default settings, dicognito will
 * Replace all DA elements with anonymized values that precede the originals
 * Replace all DT elements with anonymized values that precede the originals
 * Replace all PN elements with anonymized values
-* Replace all UI elements with anonymized values, except values assigned by DICOM and SOP class, transfer syntax and implementation class attributes
+* Replace all UI elements with anonymized values, except values assigned by DICOM
 * Set LongitudinalTemporalInformationModified to "MODIFIED"
 * Set PatientIdentityRemoved to "YES" if BurnedInAnnotation is "NO"
 ----

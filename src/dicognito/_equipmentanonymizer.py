@@ -74,15 +74,7 @@ class EquipmentAnonymizer(ElementAnonymizer):
         dataset: pydicom.dataset.Dataset,  # noqa: ARG002
         data_element: pydicom.DataElement,
     ) -> None:
-        (adjective_index, feature_index, type_index) = self.randomizer.get_ints_from_ranges(
-            data_element.value,
-            len(self._adjectives),
-            len(self._features),
-            len(self._types),
-        )
-        data_element.value = (
-            f"{self._adjectives[adjective_index]} {self._features[feature_index]} {self._types[type_index]}"
-        )
+        data_element.value = self.get_institution_name(data_element.value)
 
     def _anonymize_institution_address(
         self,
@@ -97,6 +89,16 @@ class EquipmentAnonymizer(ElementAnonymizer):
         data_element: pydicom.DataElement,
     ) -> None:
         data_element.value = "RADIOLOGY"
+
+    def get_institution_name(self, original_value: str) -> str:
+        """Generate a new institution name based on an original value."""
+        (adjective_index, feature_index, type_index) = self.randomizer.get_ints_from_ranges(
+            original_value,
+            len(self._adjectives),
+            len(self._features),
+            len(self._types),
+        )
+        return f"{self._adjectives[adjective_index]} {self._features[feature_index]} {self._types[type_index]}"
 
     _adjectives = (
         # Colours

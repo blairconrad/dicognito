@@ -53,7 +53,7 @@ class DateTimeAnonymizer(ElementAnonymizer):
         if not data_element.value:
             return True
 
-        shift = self._shift_date if data_element.VR == "DA" else self._shift_zoned_datetime
+        shift = self.shift_date if data_element.VR == "DA" else self.shift_zoned_datetime
         data_element.value = [shift(value) if value else value for value in self._get_value_as_sequence(data_element)]
         return True
 
@@ -62,12 +62,14 @@ class DateTimeAnonymizer(ElementAnonymizer):
         yield "Replace all DA elements with anonymized values that precede the originals"
         yield "Replace all DT elements with anonymized values that precede the originals"
 
-    def _shift_date(self, date: str) -> str:
+    def shift_date(self, date: str) -> str:
+        """Shift a DA value."""
         # The ACR-NEMA Standard 300 (predecessor to DICOM) supported format
         # YYYY.MM.DD. Accept it.
         return self._shift_datetime(date.replace(".", ""))[:8]
 
-    def _shift_zoned_datetime(self, datetime_value: str) -> str:
+    def shift_zoned_datetime(self, datetime_value: str) -> str:
+        """Shift a DT value, keeping its time of day and any UTC offset."""
         if match := _UTC_OFFSET_RE.search(datetime_value):
             return self._shift_datetime(datetime_value[: match.start()]) + match.group(0)
         return self._shift_datetime(datetime_value)

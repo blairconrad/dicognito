@@ -87,11 +87,12 @@ class IDAnonymizer(ElementAnonymizer):
 
     def _replace_id(self, data_element: pydicom.DataElement) -> None:
         if isinstance(data_element.value, pydicom.multival.MultiValue):
-            data_element.value = [self._new_id(original_id) for original_id in data_element.value]
+            data_element.value = [self.new_id(original_id) for original_id in data_element.value]
         else:
-            data_element.value = self._new_id(data_element.value)
+            data_element.value = self.new_id(data_element.value)
 
-    def _new_id(self, original_value: str) -> str:
+    def new_id(self, original_value: str) -> str:
+        """Generate a new identifier based on an original value."""
         if not original_value:
             return original_value
         indexes = self.randomizer.get_ints_from_ranges(original_value, *self._indices_for_randomizer)

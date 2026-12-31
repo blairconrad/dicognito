@@ -156,13 +156,25 @@ class RuleList:
         """Create a new RuleList."""
         self.rules = list(rules)
 
+        # Most selectors are single tags, so look those up instead of trying each one on every element.
+        self._first_by_tag: dict[int, tuple[int, Rule]] = {}
+        self._others: list[tuple[int, Selector, Rule]] = []
+        for position, rule in enumerate(self.rules):
+            for selector in rule.selectors:
+                if isinstance(selector, TagPattern) and selector.is_one_tag:
+                    self._first_by_tag.setdefault(selector.value, (position, rule))
+                else:
+                    self._others.append((position, selector, rule))
+
     def find(self, dataset: Dataset, data_element: DataElement) -> Rule | None:
         """Return the first rule that matches data_element, which is in dataset."""
-        for rule in self.rules:
-            for selector in rule.selectors:
-                if selector.matches(dataset, data_element):
-                    return rule
-        return None
+        tag_position, tag_rule = self._first_by_tag.get(data_element.tag, (len(self.rules), None))
+        for position, selector, rule in self._others:
+            if position >= tag_position:
+                break
+            if selector.matches(dataset, data_element):
+                return rule
+        return tag_rule
 
     def describe(self) -> Iterator[str]:
         """Describe the rules, leaving out the attributes that an earlier rule covers."""
