@@ -159,6 +159,8 @@ def parse_arguments(main_args: Sequence[str]) -> argparse.Namespace:
         metavar="ELEM",
         type=str,
         help="""Retain value of elements with given name (e.g. "PatientName") or DICOM tag (e.g. "0020,000E").
+             Each "x" in a tag matches any hexadecimal digit, so "60xx,3000" retains Overlay Data in every overlay group.
+             Only the tag is matched, so a private tag is retained whichever private creator it belongs to.
              May be specified more than once to retain multiple elements' values.""",
     )
     parser.add_argument(

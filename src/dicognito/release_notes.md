@@ -40,12 +40,16 @@
 - Support Python 3.15 ([#187](https://github.com/blairconrad/dicognito/issues/187))
 - Warn (via logging) when anonymizing a file that dicognito has already anonymized, and anonymize it anyway ([#224](https://github.com/blairconrad/dicognito/issues/224))
 - Add `Anonymizer.randomizer`, so custom element handlers can generate values consistently with the built-in ones ([#247](https://github.com/blairconrad/dicognito/issues/247))
+- Keep a range of tags with one `--keep` (API: `ValueKeeper`), where each `x` in a tag matches any hexadecimal digit ([#240](https://github.com/blairconrad/dicognito/issues/240))  
+  For example, `--keep 60xx,3000` keeps Overlay Data in every overlay group.
+- Accept lower-case hex digits and enclosing parentheses in a tag given to `--keep`, such as `(0020,000e)` ([#240](https://github.com/blairconrad/dicognito/issues/240))
 
 ### Fixed
 
 - Fails to shift date/time values with a UTC offset suffix ([#211](https://github.com/blairconrad/dicognito/issues/211))
 - Silently skips DICOM files that have no preamble, leaving them unanonymized ([#217](https://github.com/blairconrad/dicognito/issues/217))
 - `--output-directory` silently overwrites an output file when two objects have the same SOP Instance UID; the second object now fails instead ([#225](https://github.com/blairconrad/dicognito/issues/225))
+- `ValueKeeper("6000,3000")` is described as keeping OverlayData, although it keeps only one of the overlay groups; such a tag is now described as `6000,3000` ([#240](https://github.com/blairconrad/dicognito/issues/240))
 
 ### Additional Items
 

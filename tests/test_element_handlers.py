@@ -12,8 +12,9 @@ def test_value_keeper_raises_good_exception_on_bad_tag():
         ValueKeeper("BADTAG")
 
     assert (
-        str(e.value) == "Bad tag name 'BADTAG'. Must be a well-known DICOM element name or a string in the form "
-        "'stuv,wxyz' where each character is a hexadecimal digit."
+        str(e.value) == "Bad tag name 'BADTAG'. Must be a well-known DICOM element name or a tag in the form "
+        "'gggg,eeee', where each character is a hexadecimal digit or 'x' to match any digit "
+        "(for example, '0010,0020' or '60xx,3000')."
     )
 
 

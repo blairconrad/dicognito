@@ -506,15 +506,38 @@ def test_keep_private_keeps_private_attributes():
     assert dataset[0x0031, 0x1001].value == "PRIVATE^PERSON"
 
 
+def test_keeps_elements_that_match_a_pattern():
+    write_dicom_with_private_attributes(path_to("input", "with_private.dcm"))
+
+    run_dicognito(path_to("input"), "--keep", "0031,10xx", "--output-dir", path_to("new_dir"))
+
+    dataset = read_only_output_file(get_test_name())
+    assert [element.tag for element in dataset if element.tag.is_private] == [0x00311001]
+    assert dataset[0x0031, 0x1001].value == "PRIVATE^PERSON"
+
+
+def test_keeps_elements_that_match_any_of_several_overlapping_patterns():
+    write_dicom_with_private_attributes(path_to("input", "with_private.dcm"))
+
+    run_dicognito(path_to("input"), "--keep", "0010,00xx", "--keep", "xxxx,0010", "--output-dir", path_to("new_dir"))
+
+    dataset = read_only_output_file(get_test_name())
+    assert dataset.PatientName == "JONES^BOB"
+    assert dataset.PatientID == "MRN-1234"
+    assert [element.tag for element in dataset if element.tag.is_private] == [0x00310010]
+
+
 def test_bad_keep_element_tag_name_outputs_good_error(capsys):
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as exit_info:
         run_dicognito(path_to("anything"), "--keep", "BADTAG", "--output-dir", path_to("new_dir"))
     (_, actual_error) = capsys.readouterr()
 
+    assert exit_info.value.code == 1
     assert (
         actual_error == "Error when attempting to keep element value: Bad tag name 'BADTAG'. "
-        "Must be a well-known DICOM element name or a string in the form "
-        "'stuv,wxyz' where each character is a hexadecimal digit.\n"
+        "Must be a well-known DICOM element name or a tag in the form "
+        "'gggg,eeee', where each character is a hexadecimal digit or 'x' to match any digit "
+        "(for example, '0010,0020' or '60xx,3000').\n"
     )
 
 
