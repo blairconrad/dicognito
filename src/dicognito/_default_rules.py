@@ -11,7 +11,7 @@ from dicognito._institutions import new_institution_name
 from dicognito._person_names import new_person_name
 from dicognito._rules import Empty, Keep, Remove, Replace, Rule
 from dicognito._selectors import PRIVATE, VR
-from dicognito._uianonymizer import UIAnonymizer
+from dicognito._uids import uid_replacer
 
 if TYPE_CHECKING:
     from dicognito.randomizer import Randomizer
@@ -25,7 +25,6 @@ class ReplaceActions:
 
     def __init__(self, randomizer: Randomizer, seed: str, id_prefix: str, id_suffix: str) -> None:
         """Create the actions. All values are derived from the randomizer, except for UIDs, which use the seed."""
-        uids = UIAnonymizer(seed)
         dates = DateTimeAnonymizer(
             -(randomizer.to_int("date_offset") % (_MAXIMUM_OFFSET_DAYS - _MINIMUM_OFFSET_DAYS) + _MINIMUM_OFFSET_DAYS)
         )
@@ -41,9 +40,7 @@ class ReplaceActions:
         self.person_name = Replace(new_person_name, anonymized)
         self.region = Replace(new_region, anonymized)
         self.street_address = Replace(new_street_address, anonymized)
-        self.uid = Replace(
-            lambda value, _context: uids.replace_ui(value), "anonymized values, except values assigned by DICOM"
-        )
+        self.uid = Replace(uid_replacer(seed), "anonymized values, except values assigned by DICOM")
 
 
 def default_rules(replace: ReplaceActions) -> list[Rule]:
