@@ -7,9 +7,9 @@ from dicognito._dates import earlier_date, earlier_datetime
 from dicognito._identifiers import identifier_replacer
 from dicognito._institutions import new_institution_name
 from dicognito._person_names import new_person_name
-from dicognito._rules import Empty, Keep, Remove, Replace, Rule
 from dicognito._selectors import PRIVATE, VR
 from dicognito._uids import uid_replacer
+from dicognito.rules import Empty, Keep, Remove, Replace, Rule
 
 
 class ReplaceActions:

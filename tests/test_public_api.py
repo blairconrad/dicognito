@@ -12,6 +12,7 @@ import dicognito
 from dicognito.anonymizer import Anonymizer
 from dicognito.element_anonymizer import ElementAnonymizer
 from dicognito.randomizer import Randomizer
+from dicognito.rules import Context, Replace, Rule
 
 from .data_for_tests import load_test_instance
 
@@ -21,6 +22,19 @@ PUBLIC_NAMES = {
     "dicognito.element_anonymizer": ["ElementAnonymizer"],
     "dicognito.exceptions": ["TagError"],
     "dicognito.randomizer": ["Randomizer"],
+    "dicognito.rules": [
+        "Action",
+        "AnonymizeItems",
+        "Context",
+        "Empty",
+        "Keep",
+        "PRIVATE",
+        "Remove",
+        "Replace",
+        "Rule",
+        "Selector",
+        "VR",
+    ],
     "dicognito.value_keeper": ["ValueKeeper"],
 }
 
@@ -72,6 +86,40 @@ def test_built_in_replacers_derive_values_from_the_randomizer_property():
 
     street_number = anonymizer.randomizer.get_ints_from_ranges("1 MAIN STREET", 1000)[0] + 1
     assert dataset.PatientAddress.split()[0] == str(street_number)
+
+
+@pytest.mark.parametrize("seed", ["seed", None])
+def test_custom_replacer_makes_the_same_values_as_a_built_in_one_from_the_same_randomizer(seed: str | None) -> None:
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+    def new_id(value: str, context: Context) -> str:
+        return "".join(alphabet[i] for i in context.randomizer.get_ints_from_ranges(value, *[len(alphabet)] * 12))
+
+    dataset = Dataset()
+    dataset.ensure_file_meta()
+    dataset.PatientID = "ID1"
+    dataset.PatientComments = "ID1"
+
+    Anonymizer(seed=seed, rules=[Rule(Replace(new_id, "an ID"), "PatientComments")]).anonymize(dataset)
+
+    assert dataset.PatientComments != "ID1"
+    assert dataset.PatientComments == dataset.PatientID
+
+
+def test_context_has_only_the_documented_attributes() -> None:
+    contexts = []
+
+    def remember_context(_value: str, context: Context) -> str:
+        contexts.append(context)
+        return ""
+
+    dataset = Dataset()
+    dataset.ensure_file_meta()
+    dataset.PatientID = "ID1"
+    Anonymizer(rules=[Rule(Replace(remember_context, "nothing"), "PatientID")]).anonymize(dataset)
+
+    (context,) = contexts
+    assert [name for name in dir(context) if not name.startswith("_")] == ["randomizer"]
 
 
 def test_custom_handler_generates_the_same_values_for_the_same_seed():

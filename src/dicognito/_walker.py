@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from pydicom.tag import tag_in_exception
 
-from dicognito._rules import AnonymizeItems, Context, Rule
+from dicognito.rules import AnonymizeItems, Context, Rule
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -65,7 +65,7 @@ class Walker:
                 if tag in dataset and data_element.VR == "SQ":
                     inner_rules = item_rules
                     if rule and isinstance(rule.action, AnonymizeItems):
-                        inner_rules = (rule.action.rules, *item_rules)
+                        inner_rules = (rule.action._rules, *item_rules)  # noqa: SLF001
                     for item in data_element.value:
                         self._walk(item, inner_rules)
 

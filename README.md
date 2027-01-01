@@ -87,23 +87,70 @@ consistent across objects.
 Additional (even custom) element handlers can be added to the `Anonymizer` via `add_element_handler` to augment
 or override builtin behavior.
 
+### Changing what happens to an attribute
+
+To override the default treatment of an attribute, pass rules to the `Anonymizer`.
+A rule has an action, and names the attributes that it applies to:
+
+```python
+from dicognito.anonymizer import Anonymizer
+from dicognito.rules import Keep, Remove, Replace, Rule
+
+
+def test_id(value, context):
+    return f"TEST-{context.randomizer.to_int(value) % 10**6}"
+
+
+anonymizer = Anonymizer(
+    rules=[
+        Rule(Keep(), "InstitutionName", "StationName"),
+        Rule(Remove(), "60xx,xxxx"),
+        Rule(Replace(test_id, "a test ID"), "PatientID"),
+    ],
+)
+```
+
+The rules are tried in the order given, before the default's, and only the first one that matches an attribute applies.
+They apply at every level of a file, including inside sequences.
+
+An attribute is named by its keyword, its tag, or a pattern, as for `--keep`.
+`VR("PN")` selects every attribute with that value representation, and `PRIVATE` selects every private attribute.
+
+| Action | What it does |
+|---|---|
+| `Keep()` | Keeps the original value |
+| `Remove()` | Removes the attribute, with any items |
+| `Empty()` | Leaves the attribute with no value, or with zero items |
+| `Replace(function, description)` | Replaces each value that is not empty with the function's result |
+| `AnonymizeItems(rule, ...)` | Keeps a sequence and anonymizes its items, with the given rules ahead of the default's |
+
+`Replace` calls its function with one original value and a context.
+Derive new values from `context.randomizer`, as the built-in replacers do, so that an `Anonymizer` always gives the same result for the same original value.
+A replacer that needs settings can be made by a function that takes them and returns a function of `(value, context)`.
+
+For anything else, write your own action, which is a class with the methods `apply` and `describe`, or your own selector, with `matches` and `__str__`.
+`Action` and `Selector` in `dicognito.rules` describe these methods.
+
+`print(anonymizer.describe_actions())` shows what an `Anonymizer` does, including your rules.
+
 ### Python API
 
 These names are the supported Python API:
 
-| Module                         | Public names                                                                                                                    |
-|--------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| `dicognito`                    | `__version__`                                                                                                                   |
-| `dicognito.anonymizer`         | `Anonymizer`: its constructor, `anonymize`, `describe_actions`, `add_element_handler`, and the read-only property `randomizer`  |
-| `dicognito.element_anonymizer` | `ElementAnonymizer`: the base class for custom element handlers, with `__call__` and `describe_actions`                         |
-| `dicognito.exceptions`         | `TagError`: raised by `ValueKeeper` for a malformed tag name                                                                    |
-| `dicognito.randomizer`         | `Randomizer`: `to_int` and `get_ints_from_ranges`, but not its constructor                                                      |
-| `dicognito.value_keeper`       | `ValueKeeper`: an element handler that keeps an element's value                                                                 |
+| Module | Public names | Why |
+|---|---|---|
+| `dicognito.anonymizer` | `Anonymizer`: its constructor, `anonymize`, `describe_actions`, `add_element_handler`, and the read-only property `randomizer` | The entry point |
+| `dicognito.rules` | `Rule`; the actions `AnonymizeItems`, `Empty`, `Keep`, `Remove`, and `Replace`; the selectors `PRIVATE` and `VR`; and the types `Action`, `Selector`, and `Context` | What users write rules with, and the types that a custom action, selector, or replacer needs |
+| `dicognito.element_anonymizer` | `ElementAnonymizer`: the base class for custom element handlers, with `__call__` and `describe_actions` | What a custom handler implements |
+| `dicognito.value_keeper` | `ValueKeeper` | An element handler that keeps an element's value |
+| `dicognito.randomizer` | `Randomizer`: `to_int` and `get_ints_from_ranges`, but not its constructor or `seed` | What a custom replacer derives pseudonyms with |
+| `dicognito.exceptions` | `TagError` | Raised for a selector that is not a keyword, a tag, or a valid pattern |
+| `dicognito` | `__version__` | |
 
 A custom handler that generates replacement values should derive them from `Anonymizer.randomizer`, so that they are consistent with the values the built-in handlers generate from the same seed.
 
 Everything else is internal and may change in any release.
-The reasoning is recorded in [ADR 9](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0009-public-api-surface.md).
+[ADR 13](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0013-rules-and-walker.md) lists the names, and [ADR 9](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0009-public-api-surface.md) explains what the promise covers.
 
 ## Versioning and output stability
 

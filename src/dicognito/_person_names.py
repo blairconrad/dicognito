@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from pydicom.valuerep import PersonName
 
-    from dicognito._rules import Context
+    from dicognito.rules import Context
 
 
 def new_person_name(value: PersonName, context: Context) -> str:

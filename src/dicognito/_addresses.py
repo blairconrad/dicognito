@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from dicognito._rules import Context
+    from dicognito.rules import Context
 
 
 def new_street_address(value: str, context: Context) -> str:

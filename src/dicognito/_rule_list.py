@@ -8,12 +8,12 @@ from pydicom.datadict import dictionary_VR
 from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset
 
-from dicognito._selectors import Selector, TagPattern
+from dicognito._selectors import PRIVATE, VR, Selector, TagPattern
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
-    from dicognito._rules import Rule
+    from dicognito.rules import Rule
 
 
 class RuleList:
@@ -65,4 +65,6 @@ def _is_covered(selector: Selector, earlier: list[Selector]) -> bool:
     except KeyError:
         vr = "UN"
     dataset, data_element = Dataset(), DataElement(selector.value, vr, None)
-    return any(other.matches(dataset, data_element) for other in earlier)
+    # A custom selector may depend on the real dataset or value, so it can't be asked what it covers.
+    built_in = [other for other in earlier if other is PRIVATE or isinstance(other, (TagPattern, VR))]
+    return any(other.matches(dataset, data_element) for other in built_in)

@@ -37,6 +37,8 @@
 
 ### New
 
+- Override the default treatment of any attribute by passing rules from the new module `dicognito.rules` to `Anonymizer(rules=[...])` ([#283](https://github.com/blairconrad/dicognito/issues/283))
+  For example, `Anonymizer(rules=[Rule(Remove(), "PatientAge")])` removes PatientAge, which is kept by default. See the [README](https://github.com/blairconrad/dicognito/blob/main/README.md#changing-what-happens-to-an-attribute).
 - Support Python 3.15 ([#187](https://github.com/blairconrad/dicognito/issues/187))
 - Warn (via logging) when anonymizing a file that dicognito has already anonymized, and anonymize it anyway ([#224](https://github.com/blairconrad/dicognito/issues/224))
 - Add `Anonymizer.randomizer`, so custom element handlers can generate values consistently with the built-in ones ([#247](https://github.com/blairconrad/dicognito/issues/247))

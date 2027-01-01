@@ -7,11 +7,11 @@ from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset
 
 from dicognito._rule_list import RuleList
-from dicognito._rules import Action, AnonymizeItems, Context, Empty, Keep, Remove, Replace, Rule
 from dicognito._selectors import PRIVATE, VR, Selector
 from dicognito._walker import Walker
 from dicognito.element_anonymizer import ElementAnonymizer
 from dicognito.randomizer import Randomizer
+from dicognito.rules import Action, AnonymizeItems, Context, Empty, Keep, Remove, Replace, Rule
 
 NEW = Replace(lambda value, _context: f"new {value}", "a new value")
 OTHER = Replace(lambda value, _context: f"other {value}", "another value")
@@ -309,6 +309,12 @@ def test_error_says_which_element_failed() -> None:
         apply_rules(dataset, Rule(Replace(fail, "nothing"), "PatientID"))
 
 
+def test_context_does_not_show_the_dataset() -> None:
+    context = Context(Randomizer("rules"), make_dataset(PatientName="SMITH^JOHN"))
+
+    assert "SMITH" not in repr(context)
+
+
 # ---- descriptions
 
 
@@ -370,3 +376,19 @@ def test_attributes_that_an_earlier_rule_only_partly_covers_are_described() -> N
         "Remove 0010,xxxx",
         "Replace all PN elements with a new value",
     ]
+
+
+class Everything:
+    def matches(self, dataset: Dataset, data_element: DataElement) -> bool:  # noqa: ARG002
+        return True
+
+    def __str__(self) -> str:  # noqa: D105
+        return "everything"
+
+
+def test_attribute_that_an_earlier_custom_selector_matches_is_described() -> None:
+    # A custom selector can depend on values, so nothing says which attributes it covers in every object.
+    selector = Everything()
+    rules = RuleList([Rule(Keep(), selector), Rule(Remove(), "PatientID"), Rule(Empty(), selector)])
+
+    assert list(rules.describe()) == ["Keep everything unchanged", "Remove PatientID"]

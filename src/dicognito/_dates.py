@@ -7,7 +7,7 @@ import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from dicognito._rules import Context
+    from dicognito.rules import Context
 
 _MINIMUM_OFFSET_DAYS = 62
 _MAXIMUM_OFFSET_DAYS = 730

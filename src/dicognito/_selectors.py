@@ -18,10 +18,13 @@ _EXACT = 0xFFFFFFFF
 
 
 class Selector(Protocol):
-    """Chooses elements, and describes them when converted to a string."""
+    """Chooses the elements that a rule applies to. A custom selector is a class with these methods."""
 
     def matches(self, dataset: Dataset, data_element: DataElement) -> bool:
         """Whether this chooses data_element, which is in dataset."""
+
+    def __str__(self) -> str:
+        """Return a description of the matching elements."""
 
 
 @dataclass(frozen=True)

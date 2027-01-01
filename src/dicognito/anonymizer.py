@@ -16,13 +16,12 @@ from dicognito._dataset_updater import (
 )
 from dicognito._default_rules import ReplaceActions, default_rules
 from dicognito._rule_list import RuleList
-from dicognito._rules import Keep, Rule
-from dicognito._selectors import PRIVATE
 from dicognito._walker import Walker
 from dicognito.randomizer import Randomizer
+from dicognito.rules import PRIVATE, Keep, Rule
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, MutableSequence, Sequence
+    from collections.abc import Iterable, Iterator, MutableSequence, Sequence
 
     from dicognito.element_anonymizer import ElementAnonymizer
 
@@ -56,6 +55,10 @@ class Anonymizer:
     >>>         anonymizer.anonymize(dataset)
     >>>         dataset.save_as("new-" + filename)
 
+    Keeping one attribute and removing another:
+
+    >>> anonymizer = Anonymizer(rules=[Rule(Keep(), "InstitutionName"), Rule(Remove(), "PatientAge")])
+
     """
 
     def __init__(
@@ -64,6 +67,7 @@ class Anonymizer:
         id_suffix: str = "",
         seed: str | None = None,
         *,
+        rules: Iterable[Rule] = (),
         keep_private: bool = False,
     ) -> None:
         """
@@ -80,6 +84,9 @@ class Anonymizer:
         seed : Optional[str]
             Seeds the data randomizer, which will produce consistent results when
             invoked with the same seed.
+        rules : Iterable[dicognito.rules.Rule]
+            Rules that override the default treatment of the attributes they match.
+            If several rules match an attribute, the first one applies.
         keep_private : bool
             If True, keep every private attribute, including private creator
             elements, exactly as it is. By default, private attributes are removed.
@@ -89,7 +96,7 @@ class Anonymizer:
         self._randomizer = Randomizer(seed)
 
         self._element_handlers: MutableSequence[ElementAnonymizer] = []
-        self._user_rules = [Rule(Keep(), PRIVATE)] if keep_private else []
+        self._user_rules = [*rules, *([Rule(Keep(), PRIVATE)] if keep_private else [])]
         self._default_rules = default_rules(ReplaceActions(seed, id_prefix, id_suffix))
         self._walker = Walker(
             self._randomizer, self._element_handlers, RuleList(self._user_rules), RuleList(self._default_rules)
