@@ -506,6 +506,17 @@ def test_keep_private_keeps_private_attributes():
     assert dataset[0x0031, 0x1001].value == "PRIVATE^PERSON"
 
 
+def test_keep_and_keep_private_can_be_combined():
+    write_dicom_with_private_attributes(path_to("input", "with_private.dcm"))
+
+    run_dicognito(path_to("input"), "--keep", "PatientID", "--keep-private", "--output-dir", path_to("new_dir"))
+
+    dataset = read_only_output_file(get_test_name())
+    assert dataset.PatientID == "MRN-1234"
+    assert dataset[0x0031, 0x1001].value == "PRIVATE^PERSON"
+    assert dataset.PatientName != "JONES^BOB"
+
+
 def test_keeps_elements_that_match_a_pattern():
     write_dicom_with_private_attributes(path_to("input", "with_private.dcm"))
 
@@ -547,7 +558,7 @@ def test_what_if_lists_kept_elements(capsys):
         dicognito.__main__.main(["--what-if", "--keep", "PatientName"])
 
     assert exit_info.value.code == 0
-    assert "Keep PatientName values" in capsys.readouterr().out
+    assert "Keep PatientName unchanged" in capsys.readouterr().out
 
 
 @pytest.mark.xfail(
