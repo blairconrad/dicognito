@@ -89,7 +89,7 @@ class Anonymizer:
 
         self._element_handlers: MutableSequence[ElementAnonymizer] = []
         self._user_rules = [Rule(Keep(), PRIVATE)] if keep_private else []
-        self._default_rules = default_rules(ReplaceActions(self._randomizer, seed, id_prefix, id_suffix))
+        self._default_rules = default_rules(ReplaceActions(seed, id_prefix, id_suffix))
         self._walker = Walker(
             self._randomizer, self._element_handlers, RuleList(self._user_rules), RuleList(self._default_rules)
         )

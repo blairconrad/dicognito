@@ -9,7 +9,7 @@ from dicognito._selectors import TagPattern
 from dicognito.anonymizer import Anonymizer
 from dicognito.randomizer import Randomizer
 
-RULES = RuleList(default_rules(ReplaceActions(Randomizer("default rules"), "default rules", "", "")))
+RULES = RuleList(default_rules(ReplaceActions("default rules", "", "")))
 NAMED_ATTRIBUTES = [
     pytest.param(rule, selector.value, id=str(selector))
     for rule in RULES.rules
