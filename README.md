@@ -62,7 +62,8 @@ Only the tag is matched, at every level of a file, including inside sequences.
 A private tag or pattern, such as `0029,10xx`, therefore keeps whatever has a matching tag in each file, whichever private creator it belongs to.
 It does not keep the private creator element, which needs its own `--keep`, such as `--keep 0029,0010`.
 
-From Python, `ValueKeeper` accepts the same names, tags, and patterns.
+From Python, the rule `Rule(Keep(), ...)` accepts the same names, tags, and patterns, and `Rule(Keep(), PRIVATE)` does what `--keep-private` does.
+[Changing what happens to an attribute](#changing-what-happens-to-an-attribute) explains rules.
 
 ## Anonymizing from within Python
 
@@ -83,9 +84,6 @@ for original_filename in ("original1.dcm", "original2.dcm"):
 
 Use a single `Anonymizer` on datasets that might be part of the same series, or the identifiers will not be
 consistent across objects.
-
-Additional (even custom) element handlers can be added to the `Anonymizer` via `add_element_handler` to augment
-or override builtin behavior.
 
 ### Changing what happens to an attribute
 
@@ -139,15 +137,11 @@ These names are the supported Python API:
 
 | Module | Public names | Why |
 |---|---|---|
-| `dicognito.anonymizer` | `Anonymizer`: its constructor, `anonymize`, `describe_actions`, `add_element_handler`, and the read-only property `randomizer` | The entry point |
+| `dicognito.anonymizer` | `Anonymizer`: its constructor, `anonymize`, and `describe_actions` | The entry point |
 | `dicognito.rules` | `Rule`; the actions `AnonymizeItems`, `Empty`, `Keep`, `Remove`, and `Replace`; the selectors `PRIVATE` and `VR`; and the types `Action`, `Selector`, and `Context` | What users write rules with, and the types that a custom action, selector, or replacer needs |
-| `dicognito.element_anonymizer` | `ElementAnonymizer`: the base class for custom element handlers, with `__call__` and `describe_actions` | What a custom handler implements |
-| `dicognito.value_keeper` | `ValueKeeper` | An element handler that keeps an element's value |
 | `dicognito.randomizer` | `Randomizer`: `to_int` and `get_ints_from_ranges`, but not its constructor or `seed` | What a custom replacer derives pseudonyms with |
 | `dicognito.exceptions` | `TagError` | Raised for a selector that is not a keyword, a tag, or a valid pattern |
 | `dicognito` | `__version__` | |
-
-A custom handler that generates replacement values should derive them from `Anonymizer.randomizer`, so that they are consistent with the values the built-in handlers generate from the same seed.
 
 Everything else is internal and may change in any release.
 [ADR 13](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0013-rules-and-walker.md) lists the names, and [ADR 9](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0009-public-api-surface.md) explains what the promise covers.

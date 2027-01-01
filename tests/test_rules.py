@@ -1,6 +1,6 @@
 """Rules, their actions, and the walk that applies them (docs/adr/0013-rules-and-walker.md)."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 
 import pytest
 from pydicom.dataelem import DataElement
@@ -9,7 +9,6 @@ from pydicom.dataset import Dataset
 from dicognito._rule_list import RuleList
 from dicognito._selectors import PRIVATE, VR, Selector
 from dicognito._walker import Walker
-from dicognito.element_anonymizer import ElementAnonymizer
 from dicognito.randomizer import Randomizer
 from dicognito.rules import Action, AnonymizeItems, Context, Empty, Keep, Remove, Replace, Rule
 
@@ -24,13 +23,8 @@ def make_dataset(**elements: object) -> Dataset:
     return dataset
 
 
-def apply_rules(
-    dataset: Dataset,
-    *default_rules: Rule,
-    user_rules: Sequence[Rule] = (),
-    handlers: Sequence[ElementAnonymizer] = (),
-) -> None:
-    Walker(Randomizer("rules"), handlers, RuleList(user_rules), RuleList(default_rules)).walk(dataset)
+def apply_rules(dataset: Dataset, *default_rules: Rule, user_rules: Sequence[Rule] = ()) -> None:
+    Walker(Randomizer("rules"), RuleList(user_rules), RuleList(default_rules)).walk(dataset)
 
 
 # ---- actions
@@ -264,38 +258,6 @@ def test_innermost_rules_for_items_come_first() -> None:
 
     assert (inner.CodeValue, inner.CodeMeaning) == ("new A", "other B")
     assert (outer.CodeValue, outer.CodeMeaning) == ("other C", "other D")
-
-
-class Handler(ElementAnonymizer):
-    def __init__(self, keyword: str, *, handles: bool) -> None:  # noqa: D107
-        self.keyword = keyword
-        self.handles = handles
-        self.offered: list[str] = []
-
-    def __call__(self, dataset: Dataset, data_element: DataElement) -> bool:  # noqa: ARG002
-        self.offered.append(data_element.keyword)
-        return self.handles and data_element.keyword == self.keyword
-
-    def describe_actions(self) -> Iterator[str]:
-        yield "Handle"
-
-
-def test_element_that_a_handler_takes_is_not_offered_to_later_handlers_or_rules() -> None:
-    dataset = make_dataset(PatientID="A", StudyID="B")
-    first, second = Handler("PatientID", handles=True), Handler("PatientID", handles=True)
-
-    apply_rules(dataset, handlers=[first, second], user_rules=[Rule(NEW, "PatientID", "StudyID")])
-
-    assert (dataset.PatientID, dataset.StudyID) == ("A", "new B")
-    assert (first.offered, second.offered) == (["PatientID", "StudyID"], ["StudyID"])
-
-
-def test_element_that_no_handler_takes_gets_the_rules() -> None:
-    dataset = make_dataset(PatientID="A")
-
-    apply_rules(dataset, Rule(NEW, "PatientID"), handlers=[Handler("PatientID", handles=False)])
-
-    assert dataset.PatientID == "new A"
 
 
 def test_error_says_which_element_failed() -> None:

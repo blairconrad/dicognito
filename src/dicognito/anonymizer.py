@@ -18,12 +18,11 @@ from dicognito._default_rules import ReplaceActions, default_rules
 from dicognito._rule_list import RuleList
 from dicognito._walker import Walker
 from dicognito.randomizer import Randomizer
-from dicognito.rules import PRIVATE, Keep, Rule
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, MutableSequence, Sequence
+    from collections.abc import Iterable, Iterator, Sequence
 
-    from dicognito.element_anonymizer import ElementAnonymizer
+    from dicognito.rules import Rule
 
 __all__ = ["Anonymizer"]
 
@@ -68,7 +67,6 @@ class Anonymizer:
         seed: str | None = None,
         *,
         rules: Iterable[Rule] = (),
-        keep_private: bool = False,
     ) -> None:
         """
         Create a new Anonymizer.
@@ -87,31 +85,18 @@ class Anonymizer:
         rules : Iterable[dicognito.rules.Rule]
             Rules that override the default treatment of the attributes they match.
             If several rules match an attribute, the first one applies.
-        keep_private : bool
-            If True, keep every private attribute, including private creator
-            elements, exactly as it is. By default, private attributes are removed.
 
         """
         seed = str(os.urandom(20)) if seed is None else str(seed)
-        self._randomizer = Randomizer(seed)
-
-        self._element_handlers: MutableSequence[ElementAnonymizer] = []
-        self._user_rules = [*rules, *([Rule(Keep(), PRIVATE)] if keep_private else [])]
+        self._user_rules = list(rules)
         self._default_rules = default_rules(ReplaceActions(seed, id_prefix, id_suffix))
-        self._walker = Walker(
-            self._randomizer, self._element_handlers, RuleList(self._user_rules), RuleList(self._default_rules)
-        )
+        self._walker = Walker(Randomizer(seed), RuleList(self._user_rules), RuleList(self._default_rules))
 
         self._dataset_updaters: Sequence[DatasetUpdater] = [
             DeidentificationMethodUpdater(),
             PatientIdentityRemovedUpdater(),
             LongitudinalTemporalInformationModifiedUpdater(),
         ]
-
-    @property
-    def randomizer(self) -> Randomizer:
-        """The randomizer that the built-in replacers use, for custom handlers to derive consistent values from."""
-        return self._randomizer
 
     def anonymize(self, dataset: pydicom.dataset.Dataset) -> None:
         """
@@ -141,27 +126,11 @@ class Anonymizer:
         """Describe all the actions this anonymizer performs."""
 
         def actions() -> Iterator[str]:
-            for handler in self._element_handlers:
-                yield from handler.describe_actions()
             yield from RuleList([*self._user_rules, *self._default_rules]).describe()
             for updater in self._dataset_updaters:
                 yield from updater.describe_actions()
 
         return "* " + "\n* ".join(sorted(actions()))
-
-    def add_element_handler(self, handler: ElementAnonymizer) -> None:
-        """
-        Add a new element handler to the beginning of registered handlers.
-
-        The new handler will be invoked before any previously-added handlers, and before the default's rules.
-
-        Parameters
-        ----------
-        handler : dicognito.element_anonymizer.ElementAnonymizer
-            The new element handler.
-
-        """
-        self._element_handlers.insert(0, handler)
 
 
 def _was_anonymized_by_dicognito(dataset: pydicom.dataset.Dataset) -> bool:

@@ -1,6 +1,7 @@
-"""The public Python API is exactly what docs/adr/0009-public-api-surface.md lists."""
+"""The public Python API is exactly what docs/adr/0013-rules-and-walker.md lists."""
 
 import importlib
+import inspect
 import pkgutil
 
 import pytest
@@ -8,7 +9,6 @@ from pydicom.dataset import Dataset
 
 import dicognito
 from dicognito.anonymizer import Anonymizer
-from dicognito.randomizer import Randomizer
 from dicognito.rules import Context, Replace, Rule
 
 from .data_for_tests import load_test_instance
@@ -16,7 +16,6 @@ from .data_for_tests import load_test_instance
 PUBLIC_NAMES = {
     "dicognito": ["__version__"],
     "dicognito.anonymizer": ["Anonymizer"],
-    "dicognito.element_anonymizer": ["ElementAnonymizer"],
     "dicognito.exceptions": ["TagError"],
     "dicognito.randomizer": ["Randomizer"],
     "dicognito.rules": [
@@ -32,7 +31,6 @@ PUBLIC_NAMES = {
         "Selector",
         "VR",
     ],
-    "dicognito.value_keeper": ["ValueKeeper"],
 }
 
 
@@ -58,21 +56,9 @@ def test_every_other_module_is_internal():
     assert public_modules == PUBLIC_NAMES.keys() - {"dicognito"}
 
 
-def test_randomizer_property_is_read_only():
-    with pytest.raises(AttributeError):
-        Anonymizer().randomizer = Randomizer("seed")  # type: ignore[misc]
-
-
-def test_built_in_replacers_derive_values_from_the_randomizer_property():
-    anonymizer = Anonymizer()
-    dataset = Dataset()
-    dataset.ensure_file_meta()
-    dataset.PatientAddress = "1 MAIN STREET"
-
-    anonymizer.anonymize(dataset)
-
-    street_number = anonymizer.randomizer.get_ints_from_ranges("1 MAIN STREET", 1000)[0] + 1
-    assert dataset.PatientAddress.split()[0] == str(street_number)
+def test_anonymizer_has_only_the_documented_members() -> None:
+    assert [name for name in dir(Anonymizer()) if not name.startswith("_")] == ["anonymize", "describe_actions"]
+    assert list(inspect.signature(Anonymizer).parameters) == ["id_prefix", "id_suffix", "seed", "rules"]
 
 
 @pytest.mark.parametrize("seed", ["seed", None])
