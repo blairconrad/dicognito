@@ -15,7 +15,8 @@ from dicognito._dataset_updater import (
     PatientIdentityRemovedUpdater,
 )
 from dicognito._default_rules import ReplaceActions, default_rules
-from dicognito._rules import Keep, Rule, RuleList
+from dicognito._rule_list import RuleList
+from dicognito._rules import Keep, Rule
 from dicognito._selectors import PRIVATE
 from dicognito._walker import Walker
 from dicognito.randomizer import Randomizer

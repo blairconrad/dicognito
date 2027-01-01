@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from pydicom.tag import tag_in_exception
 
-from dicognito._rules import AnonymizeItems, Context, Rule, RuleList
+from dicognito._rules import AnonymizeItems, Context, Rule
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from pydicom.dataelem import DataElement
     from pydicom.dataset import Dataset
 
+    from dicognito._rule_list import RuleList
     from dicognito.element_anonymizer import ElementAnonymizer
     from dicognito.randomizer import Randomizer
 

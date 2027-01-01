@@ -6,7 +6,8 @@ import pytest
 from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset
 
-from dicognito._rules import Action, AnonymizeItems, Context, Empty, Keep, Remove, Replace, Rule, RuleList
+from dicognito._rule_list import RuleList
+from dicognito._rules import Action, AnonymizeItems, Context, Empty, Keep, Remove, Replace, Rule
 from dicognito._selectors import PRIVATE, VR, Selector
 from dicognito._walker import Walker
 from dicognito.element_anonymizer import ElementAnonymizer
