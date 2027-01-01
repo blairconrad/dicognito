@@ -1,104 +1,19 @@
-"""Replace equipment-related values with something that obscures the patient's identity."""
+"""Make new institution names."""
 
-from collections.abc import Iterator
+from __future__ import annotations
 
-import pydicom
+from typing import TYPE_CHECKING
 
-from dicognito._addressanonymizer import AddressAnonymizer
-from dicognito.element_anonymizer import ElementAnonymizer
-from dicognito.randomizer import Randomizer
+if TYPE_CHECKING:
+    from dicognito._rules import Context
 
 
-class EquipmentAnonymizer(ElementAnonymizer):
-    """Equipment anonymizer."""
-
-    def __init__(self, randomizer: Randomizer, address_anonymizer: AddressAnonymizer) -> None:
-        """
-        Create a new EquipmentAnonymizer.
-
-        Parameters
-        ----------
-        randomizer : dicognito.randomizer.Randomizer
-            Provides repeatable pseudo-random numbers for institution names.
-
-        address_anonymizer : dicognito._addressanonymizer.AddressAnonymizer
-            Provides anonymized address components.
-
-        """
-        self.randomizer = randomizer
-        self.address_anonymizer = address_anonymizer
-
-        self._element_anonymizers = {
-            pydicom.datadict.keyword_dict["InstitutionName"]: self._anonymize_institution_name,
-            pydicom.datadict.keyword_dict["InstitutionAddress"]: self._anonymize_institution_address,
-            pydicom.datadict.keyword_dict["InstitutionalDepartmentName"]: self._anonymize_department_name,
-        }
-
-    def __call__(self, dataset: pydicom.dataset.Dataset, data_element: pydicom.DataElement) -> bool:
-        """
-        Replace equipment-related values with something that obscures the patient's identity.
-
-        Parameters
-        ----------
-        dataset : pydicom.dataset.Dataset
-            The dataset to operate on.
-
-        data_element : pydicom.dataset.DataElement
-            The current element. Will be anonymized if it has a value
-            and if its keyword is one of InstitutionName,
-            InstitutionAddress, or InstitutionalDepartmentName.
-            Each is anonymized independently of the others.
-
-        Returns
-        -------
-        True if the element is one of those handled, whether or not it had a value to replace,
-        or False if not.
-
-        """
-        element_anonymizer = self._element_anonymizers.get(data_element.tag, None)
-        if not element_anonymizer:
-            return False
-
-        if data_element.value:
-            element_anonymizer(dataset, data_element)
-        return True
-
-    def describe_actions(self) -> Iterator[str]:
-        """Describe the actions this anonymizer performs."""
-        yield "Replace InstitutionName with anonymized values"
-        yield "Replace InstitutionAddress with anonymized values"
-        yield 'Replace InstitutionalDepartmentName with "RADIOLOGY"'
-
-    def _anonymize_institution_name(
-        self,
-        dataset: pydicom.dataset.Dataset,  # noqa: ARG002
-        data_element: pydicom.DataElement,
-    ) -> None:
-        data_element.value = self.get_institution_name(data_element.value)
-
-    def _anonymize_institution_address(
-        self,
-        dataset: pydicom.dataset.Dataset,  # noqa: ARG002
-        data_element: pydicom.DataElement,
-    ) -> None:
-        data_element.value = self.address_anonymizer.get_full_address(data_element.value)
-
-    def _anonymize_department_name(
-        self,
-        dataset: pydicom.dataset.Dataset,  # noqa: ARG002
-        data_element: pydicom.DataElement,
-    ) -> None:
-        data_element.value = "RADIOLOGY"
-
-    def get_institution_name(self, original_value: str) -> str:
-        """Generate a new institution name based on an original value."""
-        (adjective_index, feature_index, type_index) = self.randomizer.get_ints_from_ranges(
-            original_value,
-            len(_ADJECTIVES),
-            len(_FEATURES),
-            len(_TYPES),
-        )
-        return f"{_ADJECTIVES[adjective_index]} {_FEATURES[feature_index]} {_TYPES[type_index]}"
+def new_institution_name(value: str, context: Context) -> str:
+    """Return a new institution name, without a place."""
+    adjective_index, feature_index, type_index = context.randomizer.get_ints_from_ranges(
+        value, len(_ADJECTIVES), len(_FEATURES), len(_TYPES)
+    )
+    return f"{_ADJECTIVES[adjective_index]} {_FEATURES[feature_index]} {_TYPES[type_index]}"
 
 
 _ADJECTIVES = (

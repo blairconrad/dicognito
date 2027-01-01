@@ -3,7 +3,7 @@ import re
 from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.valuerep import MAX_VALUE_LEN
 
-from dicognito import _equipmentanonymizer
+from dicognito import _institutions
 from dicognito.anonymizer import Anonymizer
 
 INSTITUTION_NAME_PATTERN = re.compile(r"^[A-Z]+ [A-Z]+ [A-Z ]+$")
@@ -59,9 +59,9 @@ def test_empty_institution_values_stay_empty():
 
 def test_institution_name_max_length():
     max_length = (
-        max(map(len, _equipmentanonymizer._ADJECTIVES))
-        + max(map(len, _equipmentanonymizer._FEATURES))
-        + max(map(len, _equipmentanonymizer._TYPES))
+        max(map(len, _institutions._ADJECTIVES))
+        + max(map(len, _institutions._FEATURES))
+        + max(map(len, _institutions._TYPES))
         + 2
     )
 

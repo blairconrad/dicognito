@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING
 
 from dicognito._addressanonymizer import AddressAnonymizer
 from dicognito._datetimeanonymizer import DateTimeAnonymizer
-from dicognito._equipmentanonymizer import EquipmentAnonymizer
 from dicognito._idanonymizer import IDAnonymizer
+from dicognito._institutions import new_institution_name
 from dicognito._pnanonymizer import PNAnonymizer
 from dicognito._rules import Context, Empty, Keep, Remove, Replace, Rule
 from dicognito._selectors import PRIVATE, VR
@@ -26,7 +26,6 @@ class ReplaceActions:
     def __init__(self, randomizer: Randomizer, seed: str, id_prefix: str, id_suffix: str) -> None:
         """Create the actions. All values are derived from the randomizer, except for UIDs, which use the seed."""
         addresses = AddressAnonymizer(randomizer)
-        equipment = EquipmentAnonymizer(randomizer, addresses)
         identifiers = IDAnonymizer(randomizer, id_prefix, id_suffix)
         names = PNAnonymizer(randomizer)
         uids = UIAnonymizer(seed)
@@ -44,7 +43,7 @@ class ReplaceActions:
         self.earlier_datetime = Replace(lambda value, _context: dates.shift_zoned_datetime(value), earlier)
         self.full_address = Replace(lambda value, _context: addresses.get_full_address(value), anonymized)
         self.identifier = Replace(lambda value, _context: identifiers.new_id(value), anonymized)
-        self.institution = Replace(lambda value, _context: equipment.get_institution_name(value), anonymized)
+        self.institution = Replace(new_institution_name, anonymized)
         self.person_name = Replace(new_person_name, anonymized)
         self.region = Replace(lambda value, _context: addresses.get_region(value), anonymized)
         self.street_address = Replace(lambda value, _context: addresses.get_street_address(value), anonymized)
