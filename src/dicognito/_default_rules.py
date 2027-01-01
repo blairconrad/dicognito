@@ -8,8 +8,8 @@ from dicognito._addresses import new_country, new_full_address, new_region, new_
 from dicognito._datetimeanonymizer import DateTimeAnonymizer
 from dicognito._idanonymizer import IDAnonymizer
 from dicognito._institutions import new_institution_name
-from dicognito._pnanonymizer import PNAnonymizer
-from dicognito._rules import Context, Empty, Keep, Remove, Replace, Rule
+from dicognito._person_names import new_person_name
+from dicognito._rules import Empty, Keep, Remove, Replace, Rule
 from dicognito._selectors import PRIVATE, VR
 from dicognito._uianonymizer import UIAnonymizer
 
@@ -26,14 +26,10 @@ class ReplaceActions:
     def __init__(self, randomizer: Randomizer, seed: str, id_prefix: str, id_suffix: str) -> None:
         """Create the actions. All values are derived from the randomizer, except for UIDs, which use the seed."""
         identifiers = IDAnonymizer(randomizer, id_prefix, id_suffix)
-        names = PNAnonymizer(randomizer)
         uids = UIAnonymizer(seed)
         dates = DateTimeAnonymizer(
             -(randomizer.to_int("date_offset") % (_MAXIMUM_OFFSET_DAYS - _MINIMUM_OFFSET_DAYS) + _MINIMUM_OFFSET_DAYS)
         )
-
-        def new_person_name(value: str, context: Context) -> str:
-            return names.new_pn(context._dataset.get("PatientSex"), value)  # noqa: SLF001
 
         anonymized = "anonymized values"
         earlier = "anonymized values that precede the originals"

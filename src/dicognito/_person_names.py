@@ -1,87 +1,29 @@
-"""Replace PN values with something that obscures the patient's identity."""
+"""Make new person names."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import pydicom
-
-from dicognito.element_anonymizer import ElementAnonymizer
-
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from pydicom.valuerep import PersonName
 
-    from dicognito.randomizer import Randomizer
+    from dicognito._rules import Context
 
 
-class PNAnonymizer(ElementAnonymizer):
-    """PN anonymizer."""
+def new_person_name(value: PersonName, context: Context) -> str:
+    """Return a new family, given, and middle name. The given name suits the PatientSex next to the original name."""
+    sex = context._dataset.get("PatientSex")  # noqa: SLF001
+    if sex == "F":
+        first_names: tuple[str, ...] = _FEMALE_FIRST_NAMES
+    elif sex == "M":
+        first_names = _MALE_FIRST_NAMES
+    else:
+        first_names = _ALL_FIRST_NAMES
 
-    def __init__(self, randomizer: Randomizer):
-        """
-        Create a new PNAnonymizer.
-
-        Parameters
-        ----------
-        randomizer : dicognito.randomizer.Randomizer
-            Provides a source of randomness.
-
-        """
-        self.randomizer = randomizer
-
-    def __call__(self, dataset: pydicom.dataset.Dataset, data_element: pydicom.DataElement) -> bool:
-        """
-        Replace a PN value with something that obscures the patient's identity.
-
-        Parameters
-        ----------
-        dataset : pydicom.Dataset
-            The dataset to operate on.
-
-        data_element : pydicom.DataElement
-            The current element. Will be anonymized if its VR is PN.
-
-        Returns
-        -------
-        True if this anonymizer handled the element, or False to leave it for another anonymizer.
-
-        """
-        if data_element.VR != "PN":
-            return False
-        if not data_element.value:
-            return True
-
-        patient_sex = dataset.get("PatientSex")
-        if isinstance(data_element.value, pydicom.multival.MultiValue):
-            data_element.value = [self.new_pn(patient_sex, original_name) for original_name in data_element.value]
-        else:
-            data_element.value = self.new_pn(patient_sex, data_element.value)
-        return True
-
-    def describe_actions(self) -> Iterator[str]:
-        """Describe the actions this anonymizer performs."""
-        yield "Replace all PN elements with anonymized values"
-
-    def new_pn(self, sex: str | None, original_value: str) -> str:
-        """Generate a new name based on an original value and the patient's sex."""
-        if not original_value:
-            return original_value
-
-        if sex == "F":
-            first_names: tuple[str, ...] = _FEMALE_FIRST_NAMES
-        elif sex == "M":
-            first_names = _MALE_FIRST_NAMES
-        else:
-            first_names = _ALL_FIRST_NAMES
-
-        indices = self.randomizer.get_ints_from_ranges(
-            str(original_value).rstrip("^"),
-            len(_LAST_NAMES),
-            len(first_names),
-            len(_ALL_FIRST_NAMES),
-        )
-
-        return _LAST_NAMES[indices[0]] + "^" + first_names[indices[1]] + "^" + _ALL_FIRST_NAMES[indices[2]]
+    last_name_index, first_name_index, middle_name_index = context.randomizer.get_ints_from_ranges(
+        str(value).rstrip("^"), len(_LAST_NAMES), len(first_names), len(_ALL_FIRST_NAMES)
+    )
+    return f"{_LAST_NAMES[last_name_index]}^{first_names[first_name_index]}^{_ALL_FIRST_NAMES[middle_name_index]}"
 
 
 _FEMALE_FIRST_NAMES = (
