@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from dicognito._addresses import new_country, new_full_address, new_region, new_street_address
 from dicognito._datetimeanonymizer import DateTimeAnonymizer
-from dicognito._idanonymizer import IDAnonymizer
+from dicognito._identifiers import identifier_replacer
 from dicognito._institutions import new_institution_name
 from dicognito._person_names import new_person_name
 from dicognito._rules import Empty, Keep, Remove, Replace, Rule
@@ -25,7 +25,6 @@ class ReplaceActions:
 
     def __init__(self, randomizer: Randomizer, seed: str, id_prefix: str, id_suffix: str) -> None:
         """Create the actions. All values are derived from the randomizer, except for UIDs, which use the seed."""
-        identifiers = IDAnonymizer(randomizer, id_prefix, id_suffix)
         uids = UIAnonymizer(seed)
         dates = DateTimeAnonymizer(
             -(randomizer.to_int("date_offset") % (_MAXIMUM_OFFSET_DAYS - _MINIMUM_OFFSET_DAYS) + _MINIMUM_OFFSET_DAYS)
@@ -37,7 +36,7 @@ class ReplaceActions:
         self.earlier_date = Replace(lambda value, _context: dates.shift_date(value), earlier)
         self.earlier_datetime = Replace(lambda value, _context: dates.shift_zoned_datetime(value), earlier)
         self.full_address = Replace(new_full_address, anonymized)
-        self.identifier = Replace(lambda value, _context: identifiers.new_id(value), anonymized)
+        self.identifier = Replace(identifier_replacer(id_prefix, id_suffix), anonymized)
         self.institution = Replace(new_institution_name, anonymized)
         self.person_name = Replace(new_person_name, anonymized)
         self.region = Replace(new_region, anonymized)
