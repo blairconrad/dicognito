@@ -146,6 +146,37 @@ These names are the supported Python API:
 Everything else is internal and may change in any release.
 [ADR 13](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0013-rules-and-walker.md) lists the names, and [ADR 9](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0009-public-api-surface.md) explains what the promise covers.
 
+## Patient characteristics that can point to a patient
+
+By default, dicognito keeps characteristics such as the patient's age, sex, size, and weight, because imaging software needs them.
+For example, standardized uptake values in PET are computed from the weight.
+
+**These characteristics can point to a patient**, especially one who is unusually old, tall, or heavy, and especially to someone who knows where the files came from.
+If you don't need them, remove them with rules from Python:
+
+```python
+from dicognito.anonymizer import Anonymizer
+from dicognito.rules import Empty, Remove, Rule
+
+anonymizer = Anonymizer(
+    rules=[
+        Rule(
+            Remove(),
+            "EthnicGroup",
+            "PatientAge",
+            "PatientSize",
+            "PatientWeight",
+            "PregnancyStatus",
+            "SmokingStatus",
+        ),
+        Rule(Empty(), "PatientSex", "PatientSexNeutered"),
+    ],
+)
+```
+
+The command line has no option for this.
+[ADR 12](https://github.com/blairconrad/dicognito/blob/main/docs/adr/0012-default-options-and-sequences.md) explains why they are kept.
+
 ## Versioning and output stability
 
 Dicognito uses [Intended Effort Versioning](https://jacobtomlinson.dev/effver/) (Macro.Meso.Micro), so a release's number reflects the effort an existing user can expect to spend adopting it.
