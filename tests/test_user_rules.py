@@ -7,6 +7,8 @@ from pydicom.dataset import Dataset, FileMetaDataset
 from dicognito.anonymizer import Anonymizer
 from dicognito.rules import VR, AnonymizeItems, Context, Empty, Keep, Remove, Replace, Rule
 
+from .data_for_tests import load_test_instance
+
 
 def make_dataset(**elements: object) -> Dataset:
     dataset = Dataset()
@@ -47,6 +49,14 @@ def test_attribute_that_the_default_keeps_can_be_removed_at_every_level() -> Non
     assert "PatientAge" not in dataset
     assert "PatientAge" not in dataset.ReferencedStudySequence[0]
     assert dataset.PatientSize == 1.8  # noqa: PLR2004
+
+
+def test_keeping_institutionname_does_not_keep_institutionaddress() -> None:
+    with load_test_instance() as dataset:
+        Anonymizer(rules=[Rule(Keep(), "InstitutionName")]).anonymize(dataset)
+
+        assert dataset.InstitutionName == "INSTITUTIONNAME"
+        assert dataset.InstitutionAddress != "INSTITUTIONADDRESS"
 
 
 def test_rules_for_items_apply_only_in_their_sequence() -> None:

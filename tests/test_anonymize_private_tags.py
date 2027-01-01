@@ -2,6 +2,7 @@ from pydicom import Dataset
 from pydicom.sequence import Sequence
 
 from dicognito.anonymizer import Anonymizer
+from dicognito.rules import PRIVATE, Keep, Rule
 
 
 def add_private_block(dataset: Dataset) -> None:
@@ -86,7 +87,7 @@ def test_keep_private_keeps_every_private_attribute_and_creator_unchanged():
         dataset.add_new(0x00330040, "LO", "No creator")
         expected = {tag: dataset[tag].value for tag in private_tags(dataset)}
 
-        Anonymizer(keep_private=True).anonymize(dataset)
+        Anonymizer(rules=[Rule(Keep(), PRIVATE)]).anonymize(dataset)
 
         assert {tag: dataset[tag].value for tag in private_tags(dataset)} == expected
 
@@ -95,7 +96,7 @@ def test_keep_private_keeps_private_attributes_inside_sequence_items():
     root, item = dataset_with_private_item()
     expected = {tag: item[tag].value for tag in private_tags(item)}
 
-    Anonymizer(keep_private=True).anonymize(root)
+    Anonymizer(rules=[Rule(Keep(), PRIVATE)]).anonymize(root)
 
     assert {tag: item[tag].value for tag in private_tags(item)} == expected
 
@@ -109,19 +110,19 @@ def test_keep_private_still_anonymizes_standard_elements_in_a_kept_private_seque
         item.add_new(0x00310040, "LO", "Kept")
         block.add_new(0x01, "SQ", Sequence([item]))
 
-        Anonymizer(keep_private=True).anonymize(dataset)
+        Anonymizer(rules=[Rule(Keep(), PRIVATE)]).anonymize(dataset)
 
         assert item.PatientName != "SMITH^JOHN"
         assert item[0x0031, 0x0040].value == "Kept"
 
 
 def test_describe_actions_says_private_attributes_are_removed_by_default():
-    actions = Anonymizer(keep_private=False).describe_actions().splitlines()
+    actions = Anonymizer().describe_actions().splitlines()
     assert "* Keep all private attributes unchanged" not in actions
     assert "* Remove all private attributes" in actions
 
 
 def test_describe_actions_says_private_attributes_are_kept_with_keep_private():
-    actions = Anonymizer(keep_private=True).describe_actions().splitlines()
+    actions = Anonymizer(rules=[Rule(Keep(), PRIVATE)]).describe_actions().splitlines()
     assert "* Keep all private attributes unchanged" in actions
     assert "* Remove all private attributes" not in actions

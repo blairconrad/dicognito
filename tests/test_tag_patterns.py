@@ -7,15 +7,16 @@ from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset
 from pydicom.sequence import Sequence
 
+from dicognito._rule_list import RuleList
 from dicognito.anonymizer import Anonymizer
 from dicognito.exceptions import TagError
-from dicognito.value_keeper import ValueKeeper
+from dicognito.rules import Keep, Rule
 
 
 def tags_kept_by(name: str, tags: list[int]) -> list[int]:
-    keeper = ValueKeeper(name)
+    rules = RuleList([Rule(Keep(), name)])
     dataset = Dataset()
-    return [tag for tag in tags if keeper(dataset, DataElement(tag, "LO", "value"))]
+    return [tag for tag in tags if rules.find(dataset, DataElement(tag, "LO", "value"))]
 
 
 @pytest.mark.parametrize("name", ["0020,000e", "(0020,000E)", "(0020,000e)"])
@@ -26,7 +27,7 @@ def test_tag_may_have_lower_case_digits_and_parentheses(name: str) -> None:
 @pytest.mark.parametrize("name", ["(0020,000E", "0020,000E)", "((0020,000E))", "(PatientName)", "()"])
 def test_parentheses_must_be_one_pair_around_a_tag(name: str) -> None:
     with pytest.raises(TagError):
-        ValueKeeper(name)
+        Rule(Keep(), name)
 
 
 @pytest.mark.parametrize(
@@ -50,6 +51,7 @@ def test_wildcard_matches_any_one_digit(pattern: str, matching: list[int], other
 @pytest.mark.parametrize(
     "name",
     [
+        "BADTAG",
         "PatientNa*",
         "PatientNaxx",
         "60x,3000",
@@ -68,7 +70,7 @@ def test_malformed_name_is_rejected_with_a_message_that_describes_patterns(name:
         "(for example, '0010,0020' or '60xx,3000')."
     )
     with pytest.raises(TagError, match=re.escape(expected_message)):
-        ValueKeeper(name)
+        Rule(Keep(), name)
 
 
 def test_pattern_keeps_matching_elements_at_every_level() -> None:
@@ -82,9 +84,7 @@ def test_pattern_keeps_matching_elements_at_every_level() -> None:
     add_private_elements(item)
     dataset.ReferencedStudySequence = Sequence([item])
 
-    anonymizer = Anonymizer()
-    anonymizer.add_element_handler(ValueKeeper("0005,10xx"))
-    anonymizer.anonymize(dataset)
+    Anonymizer(rules=[Rule(Keep(), "0005,10xx")]).anonymize(dataset)
 
     assert [element.tag for element in dataset if element.tag.is_private] == [0x00051000, 0x000510FF]
     assert [element.tag for element in item] == [0x00051000, 0x000510FF]
@@ -95,9 +95,7 @@ def test_pattern_that_matches_nothing_is_not_an_error() -> None:
     dataset.ensure_file_meta()
     dataset.PatientName = "SMITH^JOHN"
 
-    anonymizer = Anonymizer()
-    anonymizer.add_element_handler(ValueKeeper("60xx,3000"))
-    anonymizer.anonymize(dataset)
+    Anonymizer(rules=[Rule(Keep(), "60xx,3000")]).anonymize(dataset)
 
     assert dataset.PatientName != "SMITH^JOHN"
 
@@ -107,12 +105,11 @@ def test_pattern_that_matches_nothing_is_not_an_error() -> None:
     [("60XX,3000", "60xx,3000"), ("(7fex,00X0)", "7FEx,00x0"), ("xxxx,xxxx", "xxxx,xxxx")],
 )
 def test_pattern_is_described_in_its_normal_form(pattern: str, normal_form: str) -> None:
-    anonymizer = Anonymizer()
-    anonymizer.add_element_handler(ValueKeeper(pattern))
+    anonymizer = Anonymizer(rules=[Rule(Keep(), pattern)])
 
-    assert f"* Keep {normal_form} values" in anonymizer.describe_actions().splitlines()
+    assert f"* Keep {normal_form} unchanged" in anonymizer.describe_actions().splitlines()
 
 
 @pytest.mark.parametrize("tag", ["6000,3000", "6002,3000", "5000,3000"])
 def test_one_tag_of_a_repeating_group_is_described_by_its_tag(tag: str) -> None:
-    assert list(ValueKeeper(tag).describe_actions()) == [f"Keep {tag} values"]
+    assert list(RuleList([Rule(Keep(), tag)]).describe()) == [f"Keep {tag} unchanged"]
