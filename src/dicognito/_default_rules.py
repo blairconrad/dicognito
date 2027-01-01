@@ -2,55 +2,33 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-from dicognito._addressanonymizer import AddressAnonymizer
-from dicognito._datetimeanonymizer import DateTimeAnonymizer
-from dicognito._equipmentanonymizer import EquipmentAnonymizer
-from dicognito._idanonymizer import IDAnonymizer
-from dicognito._pnanonymizer import PNAnonymizer
-from dicognito._rules import Context, Empty, Keep, Remove, Replace, Rule
+from dicognito._addresses import new_country, new_full_address, new_region, new_street_address
+from dicognito._dates import earlier_date, earlier_datetime
+from dicognito._identifiers import identifier_replacer
+from dicognito._institutions import new_institution_name
+from dicognito._person_names import new_person_name
+from dicognito._rules import Empty, Keep, Remove, Replace, Rule
 from dicognito._selectors import PRIVATE, VR
-from dicognito._uianonymizer import UIAnonymizer
-
-if TYPE_CHECKING:
-    from dicognito.randomizer import Randomizer
-
-_MINIMUM_OFFSET_DAYS = 62
-_MAXIMUM_OFFSET_DAYS = 730
+from dicognito._uids import uid_replacer
 
 
 class ReplaceActions:
     """The actions that replace values with ones made by the built-in replacers."""
 
-    def __init__(self, randomizer: Randomizer, seed: str, id_prefix: str, id_suffix: str) -> None:
-        """Create the actions. All values are derived from the randomizer, except for UIDs, which use the seed."""
-        addresses = AddressAnonymizer(randomizer)
-        equipment = EquipmentAnonymizer(randomizer, addresses)
-        identifiers = IDAnonymizer(randomizer, id_prefix, id_suffix)
-        names = PNAnonymizer(randomizer)
-        uids = UIAnonymizer(seed)
-        dates = DateTimeAnonymizer(
-            -(randomizer.to_int("date_offset") % (_MAXIMUM_OFFSET_DAYS - _MINIMUM_OFFSET_DAYS) + _MINIMUM_OFFSET_DAYS)
-        )
-
-        def new_person_name(value: str, context: Context) -> str:
-            return names.new_pn(context._dataset.get("PatientSex"), value)  # noqa: SLF001
-
+    def __init__(self, seed: str, id_prefix: str, id_suffix: str) -> None:
+        """Create the actions. UIDs are derived from the seed, and all other values from the context's randomizer."""
         anonymized = "anonymized values"
         earlier = "anonymized values that precede the originals"
-        self.country = Replace(lambda value, _context: addresses.get_country(value), anonymized)
-        self.earlier_date = Replace(lambda value, _context: dates.shift_date(value), earlier)
-        self.earlier_datetime = Replace(lambda value, _context: dates.shift_zoned_datetime(value), earlier)
-        self.full_address = Replace(lambda value, _context: addresses.get_full_address(value), anonymized)
-        self.identifier = Replace(lambda value, _context: identifiers.new_id(value), anonymized)
-        self.institution = Replace(lambda value, _context: equipment.get_institution_name(value), anonymized)
+        self.country = Replace(new_country, anonymized)
+        self.earlier_date = Replace(earlier_date, earlier)
+        self.earlier_datetime = Replace(earlier_datetime, earlier)
+        self.full_address = Replace(new_full_address, anonymized)
+        self.identifier = Replace(identifier_replacer(id_prefix, id_suffix), anonymized)
+        self.institution = Replace(new_institution_name, anonymized)
         self.person_name = Replace(new_person_name, anonymized)
-        self.region = Replace(lambda value, _context: addresses.get_region(value), anonymized)
-        self.street_address = Replace(lambda value, _context: addresses.get_street_address(value), anonymized)
-        self.uid = Replace(
-            lambda value, _context: uids.replace_ui(value), "anonymized values, except values assigned by DICOM"
-        )
+        self.region = Replace(new_region, anonymized)
+        self.street_address = Replace(new_street_address, anonymized)
+        self.uid = Replace(uid_replacer(seed), "anonymized values, except values assigned by DICOM")
 
 
 def default_rules(replace: ReplaceActions) -> list[Rule]:

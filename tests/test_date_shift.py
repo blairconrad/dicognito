@@ -6,7 +6,6 @@ from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.sequence import Sequence
 
-from dicognito._datetimeanonymizer import DateTimeAnonymizer
 from dicognito.anonymizer import Anonymizer
 from dicognito.value_keeper import ValueKeeper
 
@@ -51,11 +50,13 @@ def to_datetime(value: str) -> dt.datetime:
     ],
 )
 def test_only_the_date_part_is_shifted(vr, original, expected):
-    element = DataElement(0x00080020, vr, original)
+    dataset = make_dataset()
+    dataset.add(DataElement(0x00080020, vr, original))
 
-    DateTimeAnonymizer(-100)(Dataset(), element)
+    # This seed makes dates 100 days earlier.
+    Anonymizer(seed="374").anonymize(dataset)
 
-    assert element.value == expected
+    assert dataset[0x00080020].value == expected
 
 
 def test_same_date_with_and_without_time_shifts_to_same_date():

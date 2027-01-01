@@ -1,6 +1,6 @@
 import pydicom
 
-from dicognito._pnanonymizer import PNAnonymizer
+from dicognito import _person_names
 from dicognito.anonymizer import Anonymizer
 
 from .data_for_tests import load_test_instance
@@ -19,9 +19,9 @@ def test_female_patient_name_gets_anonymized():
         new_patient_name = dataset.PatientName
 
         assert new_patient_name != original_patient_name
-        assert new_patient_name.family_name in PNAnonymizer._last_names
-        assert new_patient_name.given_name in PNAnonymizer._female_first_names
-        assert new_patient_name.middle_name in PNAnonymizer._all_first_names
+        assert new_patient_name.family_name in _person_names._LAST_NAMES
+        assert new_patient_name.given_name in _person_names._FEMALE_FIRST_NAMES
+        assert new_patient_name.middle_name in _person_names._ALL_FIRST_NAMES
 
 
 def test_male_patient_name_gets_anonymized():
@@ -37,9 +37,9 @@ def test_male_patient_name_gets_anonymized():
         new_patient_name = dataset.PatientName
 
         assert new_patient_name != original_patient_name
-        assert new_patient_name.family_name in PNAnonymizer._last_names
-        assert new_patient_name.given_name in PNAnonymizer._male_first_names
-        assert new_patient_name.middle_name in PNAnonymizer._all_first_names
+        assert new_patient_name.family_name in _person_names._LAST_NAMES
+        assert new_patient_name.given_name in _person_names._MALE_FIRST_NAMES
+        assert new_patient_name.middle_name in _person_names._ALL_FIRST_NAMES
 
 
 def test_other_sex_patient_name_gets_anonymized():
@@ -55,6 +55,6 @@ def test_other_sex_patient_name_gets_anonymized():
         new_patient_name = dataset.PatientName
 
         assert new_patient_name != original_patient_name
-        assert new_patient_name.family_name in PNAnonymizer._last_names
-        assert new_patient_name.given_name in PNAnonymizer._all_first_names
-        assert new_patient_name.middle_name in PNAnonymizer._all_first_names
+        assert new_patient_name.family_name in _person_names._LAST_NAMES
+        assert new_patient_name.given_name in _person_names._ALL_FIRST_NAMES
+        assert new_patient_name.middle_name in _person_names._ALL_FIRST_NAMES

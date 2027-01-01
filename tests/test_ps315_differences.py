@@ -7,13 +7,12 @@ from pydicom.dataset import Dataset
 
 from dicognito._default_rules import ReplaceActions, default_rules
 from dicognito._rules import AnonymizeItems, Empty, Keep, Remove, Replace, RuleList
-from dicognito.randomizer import Randomizer
 
 from .expected_output import assert_matches_expected_file, format_entries
 
 TABLE_PATH = os.path.join(os.path.dirname(__file__), "ps315_table_2024b.json")
 
-REPLACE = ReplaceActions(Randomizer("ps315"), "ps315", "", "")
+REPLACE = ReplaceActions("ps315", "", "")
 RULES = RuleList(default_rules(REPLACE))
 ACTION_NAMES = {
     AnonymizeItems: "anonymize items",
