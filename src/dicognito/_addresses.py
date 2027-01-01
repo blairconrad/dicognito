@@ -1,108 +1,34 @@
-"""Replace AD values with something that obscures the patient's identity."""
+"""Make new addresses, and parts of addresses."""
 
-from collections.abc import Iterator
+from __future__ import annotations
 
-import pydicom
+from typing import TYPE_CHECKING
 
-from dicognito.element_anonymizer import ElementAnonymizer
-from dicognito.randomizer import Randomizer
+if TYPE_CHECKING:
+    from dicognito._rules import Context
 
 
-class AddressAnonymizer(ElementAnonymizer):
-    """AD anonymizer."""
+def new_street_address(value: str, context: Context) -> str:
+    """Return a new street number and street."""
+    street_number_index, street_index = context.randomizer.get_ints_from_ranges(value, 1000, len(_STREETS))
+    return f"{street_number_index + 1} {_STREETS[street_index]}"
 
-    def __init__(self, randomizer: Randomizer):
-        """
-        Create a new AddressAnonymizer.
 
-        Parameters
-        ----------
-        randomizer : dicognito.randomizer.Randomizer
-            Provides a source of randomness.
+def new_region(value: str, context: Context) -> str:
+    """Return a new region, which is a city."""
+    (city_index,) = context.randomizer.get_ints_from_ranges(value, len(_CITIES))
+    return _CITIES[city_index]
 
-        """
-        self.randomizer = randomizer
 
-        address_tag = pydicom.datadict.keyword_dict["PatientAddress"]
-        region_tag = pydicom.datadict.keyword_dict["RegionOfResidence"]
-        country_tag = pydicom.datadict.keyword_dict["CountryOfResidence"]
-        referring_physician_address_tag = pydicom.datadict.keyword_dict["ReferringPhysicianAddress"]
+def new_country(value: str, context: Context) -> str:
+    """Return a new country."""
+    (country_index,) = context.randomizer.get_ints_from_ranges(value, len(_COUNTRIES))
+    return _COUNTRIES[country_index]
 
-        self._value_factories = {
-            address_tag: self.get_street_address,
-            region_tag: self.get_region,
-            country_tag: self.get_country,
-            referring_physician_address_tag: self.get_full_address,
-        }
 
-    def __call__(
-        self,
-        dataset: pydicom.dataset.Dataset,  # noqa: ARG002
-        data_element: pydicom.DataElement,
-    ) -> bool:
-        """
-        Replace an AD with something that obscures the patient's identity.
-
-        Parameters
-        ----------
-        dataset : pydicom.dataset.Dataset
-            The dataset to operate on.
-
-        data_element : pydicom.dataset.DataElement
-            The current element. Will be anonymized if it has a value
-            and if its keyword is one of PatientAddress, RegionOfResidence,
-            CountryOfResidence, or ReferringPhysicianAddress.
-
-        Returns
-        -------
-        True if this anonymizer handled the element, or False to leave it for another anonymizer.
-
-        """
-        value_factory = self._value_factories.get(data_element.tag, None)
-        if not value_factory:
-            return False
-        if not data_element.value:
-            return True
-
-        data_element.value = value_factory(data_element.value)
-        return True
-
-    def describe_actions(self) -> Iterator[str]:
-        """Describe the actions this anonymizer performs."""
-        yield from (
-            f"Replace {keyword} with anonymized values"
-            for keyword in map(pydicom.datadict.keyword_for_tag, self._value_factories.keys())
-        )
-
-    def get_street_address(self, original_value: str) -> str:
-        """Generate a new street address based on an original value."""
-        (street_number_index, street_index) = self.randomizer.get_ints_from_ranges(
-            original_value,
-            1000,
-            len(_STREETS),
-        )
-        street_number = street_number_index + 1
-        return f"{street_number} {_STREETS[street_index]}"
-
-    def get_full_address(self, original_value: str) -> str:
-        """Generate a new one-line address (street, region and country) based on an original value."""
-        return ", ".join(
-            [
-                self.get_street_address(original_value),
-                self.get_region(original_value),
-                self.get_country(original_value),
-            ],
-        )
-
-    def get_region(self, original_value: str) -> str:
-        """Generate a new region based on an original value."""
-        (city_index,) = self.randomizer.get_ints_from_ranges(original_value, len(_CITIES))
-        return _CITIES[city_index]
-
-    def get_country(self, original_value: str) -> str:
-        """Generate a new country based on an original value."""
-        (country_index,) = self.randomizer.get_ints_from_ranges(original_value, len(_COUNTRIES))
-        return _COUNTRIES[country_index]
+def new_full_address(value: str, context: Context) -> str:
+    """Return a new one-line address, with a street address, region, and country."""
+    return ", ".join([new_street_address(value, context), new_region(value, context), new_country(value, context)])
 
 
 # from https://www.randomlists.com/random-street-names?qty=100&dup=false, mostly
