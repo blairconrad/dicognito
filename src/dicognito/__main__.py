@@ -83,7 +83,7 @@ def main(main_args: Sequence[str] | None = None) -> None:
         raise ValueError(msg)  # noqa: TRY004
     logging.basicConfig(format="", level=numeric_level)
 
-    if not args.in_place and not args.output_directory:
+    if not args.what_if and not args.in_place and not args.output_directory:
         logger.warning(
             "Neither --output-directory/-o nor --in-place/-i were specified. This will be an error in the future.",
         )
@@ -97,6 +97,10 @@ def main(main_args: Sequence[str] | None = None) -> None:
         rules.append(Rule(Keep(), PRIVATE))
 
     anonymizer = Anonymizer(id_prefix=args.id_prefix, id_suffix=args.id_suffix, seed=args.seed, rules=rules)
+
+    if args.what_if:
+        print(anonymizer.describe_actions())
+        sys.exit(0)
 
     pipeline = Pipeline()
     pipeline.add(BurnedInAnnotationGuard(args.assume_burned_in_annotation, args.on_burned_in_annotation))

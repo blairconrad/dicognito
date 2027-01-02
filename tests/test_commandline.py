@@ -552,13 +552,90 @@ def test_bad_keep_element_tag_name_outputs_good_error(capsys):
     )
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="--what-if ignores the other options")
+@pytest.mark.parametrize("args", [[], ["--in-place"], ["--no-such-option"]])
+def test_no_source_is_a_usage_error(args, capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        dicognito.__main__.main(args)
+
+    assert exit_info.value.code == USAGE_ERROR_EXIT_CODE
+    assert "the following arguments are required: source" in capsys.readouterr().err
+
+
+def test_what_if_leaves_sources_and_output_directory_alone():
+    input_file_name = path_to("input.dcm")
+    write_dicom_with_modality(input_file_name, "CT")
+    with open(input_file_name, "rb") as f:
+        original_bytes = f.read()
+
+    for output_args in ([], ["--in-place"], ["--output-dir", path_to("new_dir")]):
+        with pytest.raises(SystemExit) as exit_info:
+            run_dicognito("--what-if", input_file_name, *output_args)
+        assert exit_info.value.code == 0
+
+    assert os.listdir(path_to()) == ["input.dcm"]
+    with open(input_file_name, "rb") as f:
+        assert f.read() == original_bytes
+
+
+def test_what_if_does_not_warn_about_missing_output_mode(caplog):
+    with pytest.raises(SystemExit):
+        dicognito.__main__.main(["--what-if"])
+
+    assert [log.getMessage() for log in caplog.records] == []
+
+
 def test_what_if_lists_kept_elements(capsys):
     with pytest.raises(SystemExit) as exit_info:
         dicognito.__main__.main(["--what-if", "--keep", "PatientName"])
 
     assert exit_info.value.code == 0
     assert "Keep PatientName unchanged" in capsys.readouterr().out
+
+
+def test_what_if_lists_elements_kept_by_an_option_before_it(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        dicognito.__main__.main(["--keep", "PatientName", "--what-if"])
+
+    assert exit_info.value.code == 0
+    assert "Keep PatientName unchanged" in capsys.readouterr().out
+
+
+def test_what_if_describes_keeping_private_attributes(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        dicognito.__main__.main(["--what-if", "--keep-private"])
+
+    assert exit_info.value.code == 0
+    actual_output = capsys.readouterr().out
+    assert "Keep all private attributes unchanged" in actual_output
+    assert "Remove all private attributes" not in actual_output
+
+
+@pytest.mark.parametrize(
+    ("mistake", "exit_code", "message"),
+    [
+        (["--no-such-option"], USAGE_ERROR_EXIT_CODE, "unrecognized arguments: --no-such-option"),
+        (["--on-burned-in-annotation", "BADCHOICE"], USAGE_ERROR_EXIT_CODE, "invalid choice: 'BADCHOICE'"),
+        (["--in-place", "--output-dir", "some_output_dir"], USAGE_ERROR_EXIT_CODE, "not allowed with argument"),
+        (["--keep", "BADTAG"], 1, "Bad tag name 'BADTAG'"),
+    ],
+)
+@pytest.mark.parametrize("what_if_first", [True, False])
+def test_what_if_reports_mistakes_in_other_options(mistake, exit_code, message, what_if_first, capsys):
+    args = ["--what-if", *mistake] if what_if_first else [*mistake, "--what-if"]
+
+    with pytest.raises(SystemExit) as exit_info:
+        dicognito.__main__.main(args)
+
+    assert exit_info.value.code == exit_code
+    (actual_output, actual_error) = capsys.readouterr()
+    assert actual_output == ""
+    assert message in actual_error
+
+
+@pytest.mark.parametrize("args", [["--what-if", "--log-level", "BADLEVEL"], ["--log-level", "BADLEVEL", "--what-if"]])
+def test_what_if_rejects_bad_log_level(args):
+    with pytest.raises(ValueError, match="Invalid log level: BADLEVEL"):
+        dicognito.__main__.main(args)
 
 
 @pytest.mark.xfail(

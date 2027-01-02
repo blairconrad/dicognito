@@ -118,6 +118,8 @@
 - Fails to anonymize an object with more than one value in InstitutionName, PatientAddress, RegionOfResidence, or CountryOfResidence ([#282](https://github.com/blairconrad/dicognito/issues/282))  
   Each value is now replaced. In IssuerOfPatientID and InstitutionalDepartmentName too, each value is replaced, where one value used to replace them all.
 - An identifier, address, or other attribute that dicognito handles by name is replaced according to its value representation when a file gives it an unexpected one, such as PN for PatientID; it is now always handled by name ([#282](https://github.com/blairconrad/dicognito/issues/282))
+- `--what-if` ignores the other options; it now describes what a run with the same options would do ([#259](https://github.com/blairconrad/dicognito/issues/259))  
+  Mistakes in the other options, such as an unknown name given to `--keep`, are now errors with `--what-if` too.
 
 ### Additional Items
 
