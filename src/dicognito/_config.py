@@ -9,7 +9,6 @@ import pydicom
 
 import dicognito
 from dicognito._filters import BurnedInAnnotationGuard
-from dicognito.anonymizer import Anonymizer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -17,31 +16,26 @@ if TYPE_CHECKING:
 
 
 class WhatIfAction(argparse.Action):
-    def __init__(
-        self,
-        option_strings: Sequence[str],
-        version: str | None = None,  # noqa: ARG002
-        dest: str = argparse.SUPPRESS,
-        default: str = argparse.SUPPRESS,
-        help_message: str = "show program's intended actions and exit",
-    ):
+    def __init__(self, option_strings: Sequence[str], dest: str, sources: argparse.Action):
         super().__init__(
             option_strings=option_strings,
             dest=dest,
-            default=default,
+            default=False,
             nargs=0,
-            help=help_message,
+            help="show program's intended actions and exit",
         )
+        self._sources = sources
 
     def __call__(
         self,
-        parser: argparse.ArgumentParser,
-        namespace: argparse.Namespace,  # noqa: ARG002
+        parser: argparse.ArgumentParser,  # noqa: ARG002
+        namespace: argparse.Namespace,
         values: str | Sequence[Any] | None,  # noqa: ARG002
         option_string: str | None = None,  # noqa: ARG002
     ) -> None:
-        print(Anonymizer().describe_actions())
-        parser.exit()
+        setattr(namespace, self.dest, True)
+        # argparse checks for missing arguments last, so this works wherever --what-if appears.
+        self._sources.required = False
 
 
 class VersionAction(argparse.Action):
@@ -90,7 +84,7 @@ class VersionAction(argparse.Action):
 
 def parse_arguments(main_args: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    sources = parser.add_argument(
         "sources",
         metavar="source",
         type=str,
@@ -191,7 +185,7 @@ def parse_arguments(main_args: Sequence[str]) -> argparse.Namespace:
         "Omitting this value allows dicognito to generate its own random seed, which "
         "may be slightly more secure, but does not support reproducible anonymization.",
     )
-    parser.add_argument("--what-if", action=WhatIfAction)
+    parser.add_argument("--what-if", action=WhatIfAction, sources=sources)
     parser.add_argument("--version", action=VersionAction)
 
     return parser.parse_args(main_args)
