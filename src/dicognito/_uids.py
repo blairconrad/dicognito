@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
     from pydicom.uid import UID
 
-    from dicognito._rules import Context
+    from dicognito.rules import Context
 
 # Fixed namespace for dicognito's name-based UUIDs. Never change it, or the same
 # seed will stop producing the same UIs.

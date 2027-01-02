@@ -16,7 +16,7 @@ from dicognito._filters import BurnedInAnnotationGuard, FilterError, SaveInPlace
 from dicognito._pipeline import Pipeline
 from dicognito.anonymizer import Anonymizer
 from dicognito.exceptions import TagError
-from dicognito.value_keeper import ValueKeeper
+from dicognito.rules import PRIVATE, Keep, Rule
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -88,16 +88,15 @@ def main(main_args: Sequence[str] | None = None) -> None:
             "Neither --output-directory/-o nor --in-place/-i were specified. This will be an error in the future.",
         )
 
-    anonymizer = Anonymizer(
-        id_prefix=args.id_prefix, id_suffix=args.id_suffix, seed=args.seed, keep_private=args.keep_private
-    )
-    if args.keep_elements:
-        try:
-            for keep_element in args.keep_elements:
-                anonymizer.add_element_handler(ValueKeeper(keep_element))
-        except TagError as e:
-            print(f"Error when attempting to keep element value: {e}", file=sys.stderr)
-            sys.exit(1)
+    try:
+        rules = [Rule(Keep(), element) for element in args.keep_elements or []]
+    except TagError as e:
+        print(f"Error when attempting to keep element value: {e}", file=sys.stderr)
+        sys.exit(1)
+    if args.keep_private:
+        rules.append(Rule(Keep(), PRIVATE))
+
+    anonymizer = Anonymizer(id_prefix=args.id_prefix, id_suffix=args.id_suffix, seed=args.seed, rules=rules)
 
     pipeline = Pipeline()
     pipeline.add(BurnedInAnnotationGuard(args.assume_burned_in_annotation, args.on_burned_in_annotation))

@@ -28,7 +28,9 @@ def test_private_matches_every_element_in_an_odd_group(tag: int, matches: bool) 
 @pytest.mark.parametrize(
     ("selector", "description"),
     [
+        pytest.param(parse_selector("PatientName"), "PatientName", id="keyword"),
         pytest.param(parse_selector("0010,0010"), "PatientName", id="tag with a keyword"),
+        pytest.param(parse_selector("BA10,01AB"), "BA10,01AB", id="tag without a keyword"),
         pytest.param(parse_selector("60XX,3000"), "60xx,3000", id="tag pattern"),
         pytest.param(VR("PN"), "all PN elements", id="VR"),
         pytest.param(PRIVATE, "all private attributes", id="private"),

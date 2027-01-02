@@ -4,10 +4,11 @@ from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset, FileMetaDataset
 
 from dicognito._default_rules import ReplaceActions, default_rules
-from dicognito._rules import Context, Rule, RuleList
+from dicognito._rule_list import RuleList
 from dicognito._selectors import TagPattern
 from dicognito.anonymizer import Anonymizer
 from dicognito.randomizer import Randomizer
+from dicognito.rules import Context, Rule
 
 RULES = RuleList(default_rules(ReplaceActions("default rules", "", "")))
 NAMED_ATTRIBUTES = [

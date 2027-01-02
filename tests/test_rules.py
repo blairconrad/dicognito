@@ -1,16 +1,16 @@
 """Rules, their actions, and the walk that applies them (docs/adr/0013-rules-and-walker.md)."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 
 import pytest
 from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset
 
-from dicognito._rules import Action, AnonymizeItems, Context, Empty, Keep, Remove, Replace, Rule, RuleList
+from dicognito._rule_list import RuleList
 from dicognito._selectors import PRIVATE, VR, Selector
 from dicognito._walker import Walker
-from dicognito.element_anonymizer import ElementAnonymizer
 from dicognito.randomizer import Randomizer
+from dicognito.rules import Action, AnonymizeItems, Context, Empty, Keep, Remove, Replace, Rule
 
 NEW = Replace(lambda value, _context: f"new {value}", "a new value")
 OTHER = Replace(lambda value, _context: f"other {value}", "another value")
@@ -23,13 +23,8 @@ def make_dataset(**elements: object) -> Dataset:
     return dataset
 
 
-def apply_rules(
-    dataset: Dataset,
-    *default_rules: Rule,
-    user_rules: Sequence[Rule] = (),
-    handlers: Sequence[ElementAnonymizer] = (),
-) -> None:
-    Walker(Randomizer("rules"), handlers, RuleList(user_rules), RuleList(default_rules)).walk(dataset)
+def apply_rules(dataset: Dataset, *default_rules: Rule, user_rules: Sequence[Rule] = ()) -> None:
+    Walker(Randomizer("rules"), RuleList(user_rules), RuleList(default_rules)).walk(dataset)
 
 
 # ---- actions
@@ -265,38 +260,6 @@ def test_innermost_rules_for_items_come_first() -> None:
     assert (outer.CodeValue, outer.CodeMeaning) == ("other C", "other D")
 
 
-class Handler(ElementAnonymizer):
-    def __init__(self, keyword: str, *, handles: bool) -> None:  # noqa: D107
-        self.keyword = keyword
-        self.handles = handles
-        self.offered: list[str] = []
-
-    def __call__(self, dataset: Dataset, data_element: DataElement) -> bool:  # noqa: ARG002
-        self.offered.append(data_element.keyword)
-        return self.handles and data_element.keyword == self.keyword
-
-    def describe_actions(self) -> Iterator[str]:
-        yield "Handle"
-
-
-def test_element_that_a_handler_takes_is_not_offered_to_later_handlers_or_rules() -> None:
-    dataset = make_dataset(PatientID="A", StudyID="B")
-    first, second = Handler("PatientID", handles=True), Handler("PatientID", handles=True)
-
-    apply_rules(dataset, handlers=[first, second], user_rules=[Rule(NEW, "PatientID", "StudyID")])
-
-    assert (dataset.PatientID, dataset.StudyID) == ("A", "new B")
-    assert (first.offered, second.offered) == (["PatientID", "StudyID"], ["StudyID"])
-
-
-def test_element_that_no_handler_takes_gets_the_rules() -> None:
-    dataset = make_dataset(PatientID="A")
-
-    apply_rules(dataset, Rule(NEW, "PatientID"), handlers=[Handler("PatientID", handles=False)])
-
-    assert dataset.PatientID == "new A"
-
-
 def test_error_says_which_element_failed() -> None:
     def fail(_value: object, _context: Context) -> object:
         message = "no"
@@ -306,6 +269,12 @@ def test_error_says_which_element_failed() -> None:
 
     with pytest.raises(ValueError, match=r"\(0008,1110\)[\s\S]*\(0010,0020\)"):
         apply_rules(dataset, Rule(Replace(fail, "nothing"), "PatientID"))
+
+
+def test_context_does_not_show_the_dataset() -> None:
+    context = Context(Randomizer("rules"), make_dataset(PatientName="SMITH^JOHN"))
+
+    assert "SMITH" not in repr(context)
 
 
 # ---- descriptions
@@ -369,3 +338,19 @@ def test_attributes_that_an_earlier_rule_only_partly_covers_are_described() -> N
         "Remove 0010,xxxx",
         "Replace all PN elements with a new value",
     ]
+
+
+class Everything:
+    def matches(self, dataset: Dataset, data_element: DataElement) -> bool:  # noqa: ARG002
+        return True
+
+    def __str__(self) -> str:  # noqa: D105
+        return "everything"
+
+
+def test_attribute_that_an_earlier_custom_selector_matches_is_described() -> None:
+    # A custom selector can depend on values, so nothing says which attributes it covers in every object.
+    selector = Everything()
+    rules = RuleList([Rule(Keep(), selector), Rule(Remove(), "PatientID"), Rule(Empty(), selector)])
+
+    assert list(rules.describe()) == ["Keep everything unchanged", "Remove PatientID"]

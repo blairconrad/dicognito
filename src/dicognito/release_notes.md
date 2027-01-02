@@ -3,7 +3,7 @@
 ### Output changes
 
 - Remove private attributes, including private creator elements, by default, because they may hold identifying data ([#233](https://github.com/blairconrad/dicognito/pull/233)).  
-  Add `--keep-private` (API: `Anonymizer(keep_private=True)`) to keep them all, unchanged.  
+  Add `--keep-private` (API: `Rule(Keep(), PRIVATE)`) to keep them all, unchanged.  
   Kept private attributes are no longer anonymized: private PN, DA, UI and MITRA Global Patient ID values in explicit-VR files stay as they are.
 - Generate conformant UIDs using the UUID-derived "2.25." form ([#189](https://github.com/blairconrad/dicognito/issues/189)) (previously "2." plus a whole lot of digits)  
   The same seed now produces different UIDs than in earlier versions.
@@ -33,14 +33,79 @@
 - Define the [public Python API](https://github.com/blairconrad/dicognito/blob/main/README.md#python-api), and make everything else internal ([#247](https://github.com/blairconrad/dicognito/issues/247))  
   These modules now have a leading underscore in their names, with no aliases for the old names: `addressanonymizer`, `dataset_updater`, `datetimeanonymizer`, `equipmentanonymizer`, `filters`, `fixedvalueanonymizer`, `idanonymizer`, `pipeline`, `pnanonymizer`, `private_attributes`, `uianonymizer`, `unwantedelements`.  
   `Randomizer.seed` is no longer available, and constructing a `Randomizer` is not supported.
+- Replace element handlers with rules ([#283](https://github.com/blairconrad/dicognito/issues/283))
+  `Anonymizer.add_element_handler`, `dicognito.element_anonymizer`, and `dicognito.value_keeper` are removed, with no aliases.
+  Give rules to `Anonymizer` instead. The first rule that matches an attribute applies, where the handler added last used to go first.
+
+  Replace a `ValueKeeper`, such as this one:
+
+  ```python
+  from dicognito.anonymizer import Anonymizer
+  from dicognito.value_keeper import ValueKeeper
+
+  anonymizer = Anonymizer()
+  anonymizer.add_element_handler(ValueKeeper("PatientName"))
+  ```
+
+  with a rule that keeps the attribute:
+
+  ```python
+  from dicognito.anonymizer import Anonymizer
+  from dicognito.rules import Keep, Rule
+
+  anonymizer = Anonymizer(rules=[Rule(Keep(), "PatientName")])
+  ```
+
+  Replace a custom handler, such as this one:
+
+  ```python
+  import zlib
+
+  from dicognito.anonymizer import Anonymizer
+  from dicognito.element_anonymizer import ElementAnonymizer
+
+
+  class PatientIDReplacer(ElementAnonymizer):
+      def __call__(self, dataset, data_element):
+          if data_element.keyword != "PatientID":
+              return False
+          if data_element.value:
+              data_element.value = f"TEST-{zlib.crc32(data_element.value.encode())}"
+          return True
+
+      def describe_actions(self):
+          yield "Replace PatientID with a test ID"
+
+
+  anonymizer = Anonymizer()
+  anonymizer.add_element_handler(PatientIDReplacer())
+  ```
+
+  with a function and a rule:
+
+  ```python
+  from dicognito.anonymizer import Anonymizer
+  from dicognito.rules import Replace, Rule
+
+
+  def test_id(value, context):
+      return f"TEST-{context.randomizer.to_int(value) % 10**6}"
+
+
+  anonymizer = Anonymizer(rules=[Rule(Replace(test_id, "a test ID"), "PatientID")])
+  ```
+
+  The function is called once for each value that is not empty. Values derived from `context.randomizer` are consistent within one `Anonymizer`, as the built-in ones are.
+  For a handler that does something else, write a custom action or selector: see the [README](https://github.com/blairconrad/dicognito/blob/main/README.md#changing-what-happens-to-an-attribute).
 - Raise `ValueError` from `Randomizer.get_ints_from_ranges` when a supremum is less than 1, or when the product of the suprema is greater than 2**192 ([#249](https://github.com/blairconrad/dicognito/issues/249))
 
 ### New
 
+- Override the default treatment of any attribute by passing rules from the new module `dicognito.rules` to `Anonymizer(rules=[...])` ([#283](https://github.com/blairconrad/dicognito/issues/283))
+  For example, `Anonymizer(rules=[Rule(Remove(), "PatientAge")])` removes PatientAge, which is kept by default. See the [README](https://github.com/blairconrad/dicognito/blob/main/README.md#changing-what-happens-to-an-attribute).
 - Support Python 3.15 ([#187](https://github.com/blairconrad/dicognito/issues/187))
 - Warn (via logging) when anonymizing a file that dicognito has already anonymized, and anonymize it anyway ([#224](https://github.com/blairconrad/dicognito/issues/224))
-- Add `Anonymizer.randomizer`, so custom element handlers can generate values consistently with the built-in ones ([#247](https://github.com/blairconrad/dicognito/issues/247))
-- Keep a range of tags with one `--keep` (API: `ValueKeeper`), where each `x` in a tag matches any hexadecimal digit ([#240](https://github.com/blairconrad/dicognito/issues/240))  
+- Keep a range of tags with one `--keep` (API: `Rule(Keep(), ...)`), where each `x` in a tag matches any hexadecimal digit ([#240](https://github.com/blairconrad/dicognito/issues/240))  
   For example, `--keep 60xx,3000` keeps Overlay Data in every overlay group.
 - Accept lower-case hex digits and enclosing parentheses in a tag given to `--keep`, such as `(0020,000e)` ([#240](https://github.com/blairconrad/dicognito/issues/240))
 
@@ -49,7 +114,7 @@
 - Fails to shift date/time values with a UTC offset suffix ([#211](https://github.com/blairconrad/dicognito/issues/211))
 - Silently skips DICOM files that have no preamble, leaving them unanonymized ([#217](https://github.com/blairconrad/dicognito/issues/217))
 - `--output-directory` silently overwrites an output file when two objects have the same SOP Instance UID; the second object now fails instead ([#225](https://github.com/blairconrad/dicognito/issues/225))
-- `ValueKeeper("6000,3000")` is described as keeping OverlayData, although it keeps only one of the overlay groups; such a tag is now described as `6000,3000` ([#240](https://github.com/blairconrad/dicognito/issues/240))
+- `Anonymizer.describe_actions` says that OverlayData is kept when only one of the overlay groups is, such as `6000,3000`; such a tag is now described as `6000,3000` ([#240](https://github.com/blairconrad/dicognito/issues/240))
 - Fails to anonymize an object with more than one value in InstitutionName, PatientAddress, RegionOfResidence, or CountryOfResidence ([#282](https://github.com/blairconrad/dicognito/issues/282))  
   Each value is now replaced. In IssuerOfPatientID and InstitutionalDepartmentName too, each value is replaced, where one value used to replace them all.
 - An identifier, address, or other attribute that dicognito handles by name is replaced according to its value representation when a file gives it an unexpected one, such as PN for PatientID; it is now always handled by name ([#282](https://github.com/blairconrad/dicognito/issues/282))

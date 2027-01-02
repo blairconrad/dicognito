@@ -7,7 +7,7 @@ from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.sequence import Sequence
 
 from dicognito.anonymizer import Anonymizer
-from dicognito.value_keeper import ValueKeeper
+from dicognito.rules import Keep, Rule
 
 
 def make_dataset(**elements: object) -> Dataset:
@@ -97,9 +97,7 @@ def test_time_without_date_is_unchanged():
 def test_keeping_time_keeps_time():
     dataset = make_dataset(StudyDate="20200102", StudyTime="100000")
 
-    anonymizer = Anonymizer(seed="date shift")
-    anonymizer.add_element_handler(ValueKeeper("StudyTime"))
-    anonymizer.anonymize(dataset)
+    Anonymizer(seed="date shift", rules=[Rule(Keep(), "StudyTime")]).anonymize(dataset)
 
     assert dataset.StudyTime == "100000"
 

@@ -6,7 +6,8 @@ from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset
 
 from dicognito._default_rules import ReplaceActions, default_rules
-from dicognito._rules import AnonymizeItems, Empty, Keep, Remove, Replace, RuleList
+from dicognito._rule_list import RuleList
+from dicognito.rules import AnonymizeItems, Empty, Keep, Remove, Replace
 
 from .expected_output import assert_matches_expected_file, format_entries
 
